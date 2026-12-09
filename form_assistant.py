@@ -1,0 +1,116 @@
+"""Interactive, review-only application form assistant."""
+import getpass
+import json
+from pathlib import Path
+
+def safe_fill(page, label, value):
+    if not value:
+        return False
+    loc = page.get_by_label(label, exact=True)
+    if loc.count() != 1 or not loc.first.is_visible():
+        return False
+    tag = loc.first.evaluate("(el) => el.tagName.toLowerCase()")
+    kind = loc.first.get_attribute("type") or ""
+    if tag not in ("input", "textarea") or kind.lower() in ("checkbox", "radio", "file", "submit", "button", "hidden"):
+        return False
+    loc.fill(value, timeout=3000)
+    return True
+
+def scan(page):
+    """Print visible form field metadata without values, credentials or page text."""
+    for frame in page.frames:
+        try:
+            fields = frame.locator("input, select, textarea")
+            for i in range(min(fields.count(), 60)):
+                field = fields.nth(i)
+                if not field.is_visible():
+                    continue
+                tag = field.evaluate("(el) => el.tagName.toLowerCase()")
+                typ = field.get_attribute("type") or tag
+                name = field.get_attribute("name") or ""
+                identifier = field.get_attribute("id") or ""
+                print(f"  {tag} type={typ} name={name[:60]} id={identifier[:60]}")
+        except Exception as exc:
+            print("  Frame not accessible:", type(exc).__name__)
+
+def fill_registration(page, email, first, last):
+    """Fill registration fields, never check marketing or consent controls."""
+    fields = {
+        "Email Address": email,
+        "Retype Email Address": email,
+        "First Name": first,
+        "Last Name": last,
+    }
+    for label, value in fields.items():
+        try:
+            print(("Filled" if safe_fill(page, label, value) else "Manual review required"), label)
+        except Exception as exc:
+            print("Manual review required", label, type(exc).__name__)
+    # Password is read from local terminal; not stored or printed.
+    choice = input("Fill password fields from a hidden terminal prompt? [y/N]: ").strip().lower()
+    if choice == "y":
+        secret = getpass.getpass("Account password (not saved): ")
+        try:
+            if not (8 <= len(secret) <= 18 and secret.isascii()
+                    and not any(c.isspace() for c in secret)
+                    and any(c.isupper() for c in secret)
+                    and any(c.islower() for c in secret)
+                    and any(not c.isalpha() for c in secret)):
+                print("Password does not meet the displayed A*STAR constraints. Fill manually.")
+            else:
+                for label in ("Choose Password", "Retype Password"):
+                    print(("Filled" if safe_fill(page, label, secret) else "Manual review required"), label)
+        finally:
+            del secret
+    print("Country of residence, marketing preferences and Terms of Use must be reviewed and set manually.")
+
+def attach_resume(page, resume_path):
+    path = Path(resume_path)
+    if not path.is_file() or path.read_bytes()[:5] != b"%PDF-":
+        print("Original PDF not found or invalid; attachment skipped.")
+        return
+    inputs = []
+    for frame in page.frames:
+        try:
+            loc = frame.locator('input[type="file"]')
+            for i in range(loc.count()):
+                inputs.append(loc.nth(i))
+        except Exception:
+            continue
+    if len(inputs) != 1:
+        print(f"Found {len(inputs)} upload controls. Select the resume field manually.")
+        return
+    try:
+        inputs[0].set_input_files(str(path))
+        print("Attached original unchanged PDF. Verify the filename before submission.")
+    except Exception as exc:
+        print("Attachment requires manual action:", type(exc).__name__)
+
+def interactive(page, root):
+    """User navigates, logs in, and selects when to scan/fill current page."""
+    answers_path = root / "data" / "form_answers.json"
+    answers = json.loads(answers_path.read_text()) if answers_path.exists() else {}
+    while True:
+        print("\n1 Scan current page | 2 Fill registration | 3 Attach original PDF | 4 Fill saved routine answers | 5 Exit")
+        choice = input("Choice: ").strip()
+        if choice == "1":
+            scan(page)
+        elif choice == "2":
+            email = answers.get("Email Address", "simronbhuyan@u.nus.edu")
+            first = answers.get("First Name", "Simron")
+            last = answers.get("Last Name", "Bhuyan")
+            fill_registration(page, email, first, last)
+        elif choice == "3":
+            attach_resume(page, root / "data" / "master_resume.pdf")
+        elif choice == "4":
+            for label, value in answers.items():
+                if "password" in label.lower() or not isinstance(value, str):
+                    continue
+                try:
+                    print(("Filled" if safe_fill(page, label, value) else "Skipped"), label)
+                except Exception as exc:
+                    print("Skipped", label, type(exc).__name__)
+        elif choice == "5":
+            break
+        else:
+            print("Choose 1–5. The assistant never clicks Register, Accept or Submit.")
