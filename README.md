@@ -88,3 +88,7 @@ python agent.py tailor 1
 
 The `tailor` command now writes `outputs/job_001_tailored_REVIEW.tex` and `outputs/job_001_tailored_REVIEW.pdf`. It requires `pdflatex`; a missing compiler raises an actionable error. Review the resume before uploading it. Text-based PDFs improve ATS parsing but do not guarantee any numerical ATS score. Job-specific matching against the complete vacancy description is a separate future feature.
 
+
+## Original resume only (current behaviour)
+
+The user-provided PDF is the single source for all applications. **Do not rewrite or regenerate it.** Copy the exact PDF into `data/master_resume.pdf` on your local computer (this path is gitignored). Run `python agent.py tailor 1` to associate the unchanged file with job 1 and log its SHA-256 hash; this does not create a new resume or upload it to an employer. The browser helper still does not automatically upload the file or submit applications. Earlier instructions about LaTeX-generated PDFs are superseded by this section. Match scores remain heuristic and do not establish a 70% ATS score.
