@@ -32,34 +32,23 @@ def store_password(username, password):
         raise RuntimeError("Install keyring with: python -m pip install keyring") from exc
     keyring.set_password(SERVICE, username, password)
 
-def _find_field(page, label, roles=("textbox",)):
-    candidates = []
+def _find_field(page, label):
+    """Find one visible, exactly labelled field; avoid fuzzy duplicate matches."""
     try:
-        loc = page.get_by_label(label, exact=False)
-        if loc.count() == 1:
-            candidates.append(loc.first)
+        loc = page.get_by_label(label, exact=True)
+        if loc.count() == 1 and loc.first.is_visible():
+            return loc.first
     except Exception:
         pass
-    for selector in (
-        f'input[aria-label*="{label}" i]',
-        f'input[placeholder*="{label}" i]',
-        f'input[name*="{label.replace(" ", "")}" i]',
-        f'input[id*="{label.replace(" ", "")}" i]',
-    ):
+    escaped = label.replace('"', '\\"')
+    for selector in (f'input[aria-label="{escaped}"]', f'input[placeholder="{escaped}"]'):
         try:
             loc = page.locator(selector)
-            if loc.count() == 1:
-                candidates.append(loc.first)
-        except Exception:
-            pass
-    unique = []
-    for item in candidates:
-        try:
-            if item.is_visible() and all(item.evaluate("(a,b)=>a===b", x) is False for x in unique):
-                unique.append(item)
+            if loc.count() == 1 and loc.first.is_visible():
+                return loc.first
         except Exception:
             continue
-    return unique[0] if len(unique) == 1 else None
+    return None
 
 def _fill(page, labels, value, input_type=None):
     for label in labels:
@@ -132,9 +121,16 @@ def click_register_after_consent(page):
             for i in range(min(labels.count(), 80)):
                 text = (labels.nth(i).inner_text(timeout=500) or "").lower()
                 if "terms of use" in text or ("terms" in text and "agree" in text):
-                    control = labels.nth(i).locator('input[type="checkbox"]')
+                    label = labels.nth(i)
+                    control = label.locator('input[type="checkbox"]')
                     if control.count() == 1 and control.is_checked():
                         checkbox_checked = True
+                    else:
+                        target_id = label.get_attribute("for")
+                        if target_id:
+                            linked = frame.locator("#" + target_id)
+                            if linked.count() == 1 and linked.get_attribute("type") == "checkbox" and linked.is_checked():
+                                checkbox_checked = True
         except Exception:
             continue
     if not checkbox_checked:
