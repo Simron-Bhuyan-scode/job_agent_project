@@ -88,17 +88,24 @@ def transition(job_id,new,detail=''):
 
 
 def tailor(job_id):
-    """Create a reviewed LaTeX PDF and editable .tex resume."""
-    from latex_resume import make
+    """Associate the unchanged user-provided master PDF with a job."""
+    import hashlib
+    master = ROOT / 'data' / 'master_resume.pdf'
+    if not master.is_file():
+        raise ValueError('Place your original PDF at data/master_resume.pdf (file is not generated or modified).')
+    if master.read_bytes()[:5] != b'%PDF-':
+        raise ValueError('Master resume is not a valid PDF header.')
+    digest = hashlib.sha256(master.read_bytes()).hexdigest()
     with conn() as c:
-        j = c.execute('SELECT * FROM jobs WHERE id=?', (job_id,)).fetchone()
-        if not j:
+        job = c.execute('SELECT * FROM jobs WHERE id=?', (job_id,)).fetchone()
+        if not job:
             raise ValueError('Unknown job')
-        pdf, tex = make(job_id, j)
-        c.execute('UPDATE jobs SET resume=? WHERE id=?', (str(pdf.relative_to(ROOT)), job_id))
-    print('Created:', pdf)
-    print('Editable source:', tex)
-    print('REVIEW REQUIRED: check all claims and job requirements before use.')
+        c.execute('UPDATE jobs SET resume=? WHERE id=?', (str(master.relative_to(ROOT)), job_id))
+        c.execute('INSERT INTO events(job_id,event,detail) VALUES (?,?,?)',
+                  (job_id, 'MASTER_RESUME_SELECTED', 'SHA256 ' + digest))
+    print('Using original unchanged PDF:', master)
+    print('SHA256:', digest)
+    print('No LaTeX or rewritten resume was generated. Review application before submission.')
 
 
 def export():
