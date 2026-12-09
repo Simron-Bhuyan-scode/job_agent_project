@@ -141,3 +141,15 @@ python agent.py browser JOB_ID --attach-resume
 This opens the official job URL, fills only exact labelled fields from the local answers file, and attaches `data/master_resume.pdf` **only when the current page has exactly one file-upload input**. Multiple upload controls, missing files and failed attachments require manual handling. Check the attachment and every answer before manually submitting. The command never clicks Submit and does not confirm an application was sent.
 
 Mixed titles such as `Senior Research Engineer / Research Engineer` are now `REVIEW_NEEDED` rather than automatically blocked, but the employer's junior-track requirements must still be checked.
+
+## Interactive registration and multi-step forms
+
+Run:
+
+```bash
+python agent.py browser 1 --interactive
+```
+
+In Chromium, click **Apply Now** and navigate to the registration page manually. In the terminal choose **2** to fill the registration text fields and optionally type a password into a hidden local prompt. The password is not saved or printed. Choose **1** to inspect current-page field metadata; choose **3** after navigating to a resume-upload form to attach your original PDF if there is one unambiguous file input. Choose **4** to fill your saved routine answers. Select **5** to exit the interactive menu.
+
+The assistant never clicks Register, accepts terms, opts you into marketing, bypasses verification, or submits applications. Select country of residence and review consent choices yourself. The screenshot-specific password constraints are checked only for the registration helper. This feature is not yet validated against the live A*STAR page and may require manual corrections if field labels differ.

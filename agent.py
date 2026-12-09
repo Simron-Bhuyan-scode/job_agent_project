@@ -162,7 +162,7 @@ def export():
         print('Exported',out)
 
 
-def browser(job_id, attach_resume=False):
+def browser(job_id, attach_resume=False, interactive_mode=False):
     """Browser assist: fills a limited set of known fields; never clicks submit."""
     from playwright.sync_api import sync_playwright
     with conn() as c:
@@ -199,6 +199,10 @@ def browser(job_id, attach_resume=False):
                     print('Resume attachment requires manual action:', type(e).__name__)
             else:
                 print('Found', file_inputs.count(), 'file inputs; attach the original PDF manually.')
+        if interactive_mode:
+            from form_assistant import interactive
+            print('Navigate to Apply Now / registration in the browser, then return here.')
+            interactive(page, ROOT)
         print('Browser open. Review all fields and attachments. Submit MANUALLY only after approval. This program never clicks Submit.')
         input('Press ENTER to close browser (do not close until finished reviewing)...')
         browser.close()
@@ -219,6 +223,7 @@ def main():
         p=sub.add_parser(name);p.add_argument('id',type=int)
         if name == 'browser':
             p.add_argument('--attach-resume', action='store_true', help='Attach unchanged master PDF if exactly one upload input exists')
+            p.add_argument('--interactive', action='store_true', help='Scan and fill current page after manual navigation')
     p=sub.add_parser('status');p.add_argument('id',type=int);p.add_argument('state',choices=STATES);p.add_argument('--evidence',default='')
     args=a.parse_args()
     try:
@@ -228,7 +233,7 @@ def main():
         elif args.cmd=='discover':discover(args.provider,args.board,args.company,args.market,args.limit)
         elif args.cmd=='show':show(args.id)
         elif args.cmd=='tailor':tailor(args.id)
-        elif args.cmd=='browser':browser(args.id,args.attach_resume)
+        elif args.cmd=='browser':browser(args.id,args.attach_resume,args.interactive)
         elif args.cmd=='status':transition(args.id,args.state,args.evidence)
         elif args.cmd=='export':export()
     except (ValueError,sqlite3.Error,RuntimeError) as e:print('Error:',e,file=sys.stderr);sys.exit(1)
