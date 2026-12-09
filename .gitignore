@@ -11,3 +11,5 @@ outputs/*
 data/master_resume.pdf
 
 .browser_profile/
+
+.env
