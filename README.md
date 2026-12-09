@@ -207,3 +207,19 @@ The script does not accept terms or marketing preferences automatically, bypass 
 ChatGPT's connected Outlook mailbox is not an authentication token that local Python can reuse. This app can open Outlook Web in its persistent Playwright profile; you may need to sign in once and complete MFA in that browser. Automatic Outlook Web message search and verification-link extraction are not yet validated against the live NUS Outlook UI or A*STAR sender. The separate Microsoft Graph module requires an Entra client ID and is not required for the interactive browser flow. Until browser-based email parsing is tested against the actual message, do not assume email verification is automatic.
 
 This registration automation is an experimental form helper and has not been live-tested against the current A*STAR registration portal. Some form controls or CAPTCHA/verification steps may require manual completion.
+
+### Current registration flow clarification
+
+The browser now attempts both navigation steps automatically: (1) the unique Apply/Apply Now CTA from the vacancy page, and (2) one unique Register/Create Account link if the destination is a sign-in page. If a registration form with two password inputs is already open, it will not click another Register control. Ambiguous routes are left for review.
+
+The interactive registration menu is now:
+1. Scan current page.
+2. Autofill email/name and generate/store a password in macOS Keychain.
+3. Attach the unchanged original PDF.
+4. Fill saved routine answers.
+5. Open Outlook Web in the persistent browser profile.
+6. Optional Graph verification (requires separate Entra setup; not needed when using ChatGPT's connected Outlook).
+7. Exit.
+8. Click Register only after the user has ticked the Terms checkbox and types `I AGREE`.
+
+The country/region of residence is deliberately left for the user to choose; country of citizenship is not a safe substitute. Marketing preferences remain untouched.
