@@ -253,3 +253,9 @@ Example `.env`:
 GEMINI_API_KEY=your_new_key_here
 GEMINI_MODEL=gemini-3.8-flash
 ```
+
+## Gemini capacity fallback and secret hygiene
+
+The local navigator retries a primary Gemini model once after a 503 capacity/overload response, then falls back to the documented `gemini-3.1-flash-lite` model. It does not retry 401/403 authentication failures or 429 quota errors as capacity errors. The fallback code and tests are on `feature/automatic-account-registration`.
+
+The `.env` and `data/outlook_settings.json` files were removed from this branch because local secrets and personal configuration must not be committed. Recreate `.env` locally after pulling; `.env` is gitignored. Use a newly generated Gemini API key: any key previously committed or pasted into a support conversation must be revoked. Do not restore the old value.
