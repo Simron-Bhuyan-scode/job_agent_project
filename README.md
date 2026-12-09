@@ -153,3 +153,11 @@ python agent.py browser 1 --interactive
 In Chromium, click **Apply Now** and navigate to the registration page manually. In the terminal choose **2** to fill the registration text fields and optionally type a password into a hidden local prompt. The password is not saved or printed. Choose **1** to inspect current-page field metadata; choose **3** after navigating to a resume-upload form to attach your original PDF if there is one unambiguous file input. Choose **4** to fill your saved routine answers. Select **5** to exit the interactive menu.
 
 The assistant never clicks Register, accepts terms, opts you into marketing, bypasses verification, or submits applications. Select country of residence and review consent choices yourself. The screenshot-specific password constraints are checked only for the registration helper. This feature is not yet validated against the live A*STAR page and may require manual corrections if field labels differ.
+
+## Apply Now navigation and Outlook (experimental)
+
+Run `python agent.py browser 1 --interactive`. The browser attempts to click **one unambiguous visible Apply Now / Apply CTA** on the job-description page before presenting the interactive menu. It never clicks Register, Create Account, Accept, or Submit. If there are zero or multiple matching buttons, navigate manually.
+
+The interactive menu has option **5 Open Outlook for verification**, which opens `https://outlook.office.com/mail/` in a separate browser tab. This does **not** read email automatically or follow verification links. You sign in to Outlook and review the verification message yourself. Full automatic verification requires a separately authorised Microsoft Graph OAuth connection, sender and link validation, and site-specific verification handling; none of that is implemented yet. No mailbox password is stored by the agent.
+
+This branch has not been live-tested against the A*STAR registration system. Test with `python -m unittest discover -s tests -p "test_*.py"`.
