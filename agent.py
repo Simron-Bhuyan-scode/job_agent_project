@@ -88,51 +88,17 @@ def transition(job_id,new,detail=''):
 
 
 def tailor(job_id):
-    """Evidence-only resume DOCX; editable, requires review before use."""
-    from docx import Document
-    from docx.shared import Inches,Pt
-    p=json.loads((ROOT/'data'/'profile.json').read_text())
+    """Create a reviewed LaTeX PDF and editable .tex resume."""
+    from latex_resume import make
     with conn() as c:
-        j=c.execute('SELECT * FROM jobs WHERE id=?',(job_id,)).fetchone()
-        if not j:raise ValueError('Unknown job')
-        title=j['title'].lower()
-        d=Document();sec=d.sections[0];sec.top_margin=Inches(.6);sec.bottom_margin=Inches(.6)
-        style=d.styles['Normal'];style.font.name='Calibri';style.font.size=Pt(9)
-        d.add_heading('Simron Bhuyan',0)
-        d.add_paragraph('simronbhuyan@u.nus.edu | +65 81616635 | linkedin.com/in/simronbhuyan')
-        d.add_heading('SUMMARY',level=2)
-        focus='scientific machine learning and published deep learning research' if any(t in title for t in ('research','ai','ml','scientific','sensing','fusion')) else 'backend platforms, distributed systems and production engineering'
-        d.add_paragraph(f'NUS MSc AI for Science student with approximately two years of Dell Technologies software engineering experience, focusing on {focus}. Seeking a role aligned with the verified experience below.')
-        d.add_heading('EDUCATION',level=2)
-        d.add_paragraph('National University of Singapore | MSc Artificial Intelligence for Science | Aug 2026 – Dec 2027 (expected)')
-        d.add_paragraph('IIIT Bhubaneswar | BTech Computer Engineering | Dec 2020 – Jun 2024 | Top 10 in cohort')
-        d.add_heading('PROFESSIONAL EXPERIENCE',level=2)
-        d.add_paragraph('Dell Technologies | Software Engineer 2 | Apr 2025 – Jul 2026')
-        bullets=[
-          'Developed an ML-powered production log analysis system to identify anomalous patterns and support root-cause detection; resume reports 80% reduction in incident diagnosis time (metric requires confirmation).',
-          'Developed a React and Spring Boot Resync Dashboard to provide operational visibility and automate synchronisation between vendor APIs and internal databases.',
-          'Led migration of an Events Platform from Pivotal Cloud Foundry to Kubernetes, including integrations, deployment automation and performance testing.',
-          'Built automated Snyk remediation across more than 20 microservices; resume reports over 80% reduction in manual security remediation effort.',
-          'Migrated APIs to a DevOps gateway template and secrets to HashiCorp Vault; served as team Security Champion.' ]
-        if 'backend' in title or 'software' in title or 'data' in title:bullets=[bullets[2],bullets[1],bullets[3],bullets[0],bullets[4]]
-        for b in bullets:d.add_paragraph(b,style='List Bullet')
-        d.add_paragraph('Dell Technologies | Software Engineer 1 | Aug 2024 – Mar 2025')
-        for b in ['Built event-driven Spring Boot microservices using Kafka for vendor-to-database synchronisation.','Developed Python REST APIs and a React dashboard for email deliverability analytics.','Improved API/database processing and configured Splunk monitoring and production alerting.']:d.add_paragraph(b,style='List Bullet')
-        d.add_heading('RESEARCH AND SELECTED PROJECTS',level=2)
-        research=[
-          'IEEE CCIS 2024: Weed Identification using Deep Learning and Meta-Heuristic Algorithms; hybrid CNN optimisation using GA, PSO and Grey Wolf Optimizer; reported 96.57% accuracy.',
-          'NUS coursework: explored scientific datasets including Raman spectra, butterfly-wing data and materials, considering scientific background and acquisition context (methods/results not independently verified).',
-          'AI for Optics coursework: exposure to inverse design of photonic structures relevant to quantum computing (coursework, not independent chip fabrication).',
-          'ProBuddy: built multi-agent applicant assistance with FastAPI, LangChain, ChromaDB and Angular; RAG-based retrieval and stateful orchestration.',
-          'SciLab: developed a TypeScript physics and chemistry simulation platform.' ]
-        if 'backend' in title or 'platform' in title:research=[research[3],research[0],research[4],research[1],research[2]]
-        for b in research:d.add_paragraph(b,style='List Bullet')
-        d.add_heading('SKILLS',level=2)
-        d.add_paragraph('Python, Java, SQL, Spring Boot, FastAPI, Kafka, Redis, React, Kubernetes, Docker, PyTorch, scikit-learn, TensorFlow, LangChain, GitLab CI/CD, Splunk')
-        out=ROOT/'outputs'/f'job_{job_id:03d}_tailored_REVIEW.docx';out.parent.mkdir(exist_ok=True)
-        d.save(out)
-        c.execute('UPDATE jobs SET resume=? WHERE id=?',(str(out.relative_to(ROOT)),job_id))
-    print('Created:',out,'\nDRAFT: verify all claims and formatting before use.')
+        j = c.execute('SELECT * FROM jobs WHERE id=?', (job_id,)).fetchone()
+        if not j:
+            raise ValueError('Unknown job')
+        pdf, tex = make(job_id, j)
+        c.execute('UPDATE jobs SET resume=? WHERE id=?', (str(pdf.relative_to(ROOT)), job_id))
+    print('Created:', pdf)
+    print('Editable source:', tex)
+    print('REVIEW REQUIRED: check all claims and job requirements before use.')
 
 
 def export():
