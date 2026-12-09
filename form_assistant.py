@@ -27,20 +27,9 @@ def scan(page):
     except Exception:
         print("Selected browser tab is no longer available.")
         return
-    for frame in page.frames:
-        try:
-            fields = frame.locator("input, select, textarea")
-            for i in range(min(fields.count(), 60)):
-                field = fields.nth(i)
-                if not field.is_visible():
-                    continue
-                tag = field.evaluate("(el) => el.tagName.toLowerCase()")
-                typ = field.get_attribute("type") or tag
-                name = field.get_attribute("name") or ""
-                identifier = field.get_attribute("id") or ""
-                print(f"  {tag} type={typ} name={name[:60]} id={identifier[:60]}")
-        except Exception as exc:
-            print("  Frame not accessible:", type(exc).__name__)
+    from registration import scan_registration_fields
+    scan_registration_fields(page)
+
 
 def fill_registration(page, email, first, last):
     """Fill registration fields, never check marketing or consent controls."""
