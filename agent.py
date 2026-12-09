@@ -167,6 +167,13 @@ def export():
         print('Exported',out)
 
 
+def is_browser_profile_in_use_error(error):
+    message=str(error).lower()
+    return ("opening in existing browser session" in message
+            or "profile is already in use" in message
+            or "user data directory is already in use" in message)
+
+
 def browser(job_id, attach_resume=False, interactive_mode=False):
     """Browser assist: fills a limited set of known fields; never clicks submit."""
     from playwright.sync_api import sync_playwright
@@ -186,8 +193,18 @@ def browser(job_id, attach_resume=False, interactive_mode=False):
     with sync_playwright() as p:
         profile_dir = ROOT / '.browser_profile'
         profile_dir.mkdir(parents=True, exist_ok=True)
-        context=p.chromium.launch_persistent_context(
-            user_data_dir=str(profile_dir), headless=False, accept_downloads=False)
+        try:
+            context=p.chromium.launch_persistent_context(
+                user_data_dir=str(profile_dir), headless=False, accept_downloads=False)
+        except Exception as exc:
+            if is_browser_profile_in_use_error(exc):
+                raise RuntimeError(
+                    "The job-agent Chromium profile is already open in another process. "
+                    "Close any existing 'Google Chrome for Testing' / job-agent browser window "
+                    "and rerun this command. Do not delete .browser_profile or its lock files; "
+                    "that profile stores your existing employer/Outlook session."
+                ) from exc
+            raise
         page=context.new_page();page.goto(url,wait_until='domcontentloaded',timeout=45000)
         from apply_navigation import advance_to_application, advance_to_registration
         page=advance_to_application(page,context)
