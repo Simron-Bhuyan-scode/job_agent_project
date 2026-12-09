@@ -179,8 +179,10 @@ def browser(job_id, attach_resume=False, interactive_mode=False):
     answers_path=ROOT/'data'/'form_answers.json'
     answers=json.loads(answers_path.read_text()) if answers_path.exists() else {}
     with sync_playwright() as p:
-        browser=p.chromium.launch(headless=False)
-        context=browser.new_context(accept_downloads=False)
+        profile_dir = ROOT / '.browser_profile'
+        profile_dir.mkdir(parents=True, exist_ok=True)
+        context=p.chromium.launch_persistent_context(
+            user_data_dir=str(profile_dir), headless=False, accept_downloads=False)
         page=context.new_page();page.goto(url,wait_until='domcontentloaded',timeout=45000)
         from apply_navigation import advance_to_application
         page=advance_to_application(page,context)
@@ -209,7 +211,7 @@ def browser(job_id, attach_resume=False, interactive_mode=False):
             interactive(page, ROOT, workflow_started_at)
         print('Browser open. Review all fields and attachments. Submit MANUALLY only after approval. This program never clicks Submit.')
         input('Press ENTER to close browser (do not close until finished reviewing)...')
-        browser.close()
+        context.close()
 
 
 def main():
