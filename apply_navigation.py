@@ -113,7 +113,7 @@ def advance_to_application(page, context):
     return next_page
 
 def advance_to_registration(page, context):
-    """Detect an existing registration form or follow one clear Create Account route."""
+    """Detect account form, use rules first, Gemini fallback only for Create Account link."""
     try:
         if page.locator('input[type="password"]').count() >= 2:
             print("Registration form detected.")
@@ -121,7 +121,6 @@ def advance_to_registration(page, context):
     except Exception:
         pass
     candidates = _visible_ctas(context, REGISTER_LABEL, limit=180)
-    # Register is only a navigation link on a sign-in page, never a Register form button.
     candidates = [
         item for item in candidates
         if item["info"].get("tag") == "a"
@@ -130,7 +129,26 @@ def advance_to_registration(page, context):
     ]
     selected = _select_apply_candidate(candidates)
     if selected is None:
-        print(f"Found {len(candidates)} clear account-creation links. No unique route; leaving page unchanged.")
+        try:
+            from gemini_navigation import build_candidates, choose_account_candidate
+            # The LLM sees only visible link/button metadata, never field values.
+            page_candidates = build_candidates(page)
+            suggestion = choose_account_candidate(page, page_candidates)
+            if suggestion:
+                frame = page.frames[suggestion["frame_index"]]
+                elements = frame.locator("a, button, [role='button'], [role='link'], [tabindex]")
+                element = elements.nth(suggestion["element_index"])
+                # Re-check current label immediately before action; no model-provided selector is trusted.
+                live_label = (element.get_attribute("aria-label") or
+                              element.inner_text(timeout=500) or "").strip()
+                from gemini_navigation import SAFE_CREATE, DENY
+                if not DENY.search(live_label) and SAFE_CREATE.search(live_label):
+                    selected = {"page": page, "element": element,
+                                "info": {"text": live_label, "tag": "LLM-selected"}}
+        except Exception as exc:
+            print("Gemini-assisted registration selection not available:", type(exc).__name__)
+    if selected is None:
+        print("No unique Create Account/Register link was identified. Current page left unchanged.")
         return page
     target, element = selected["page"], selected["element"]
     before = set(context.pages)
