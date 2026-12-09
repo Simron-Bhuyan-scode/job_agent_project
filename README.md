@@ -1,0 +1,76 @@
+# International Job Application Agent (review-before-submission)
+
+A **local runnable starter project**, based on the uploaded NUS/Dell resume and the existing 300-company spreadsheet. It contains a 300-row company seed list, five A*STAR job URL leads, an evidence-labelled profile, a SQLite tracker, keyword matching, tailored DOCX drafts and a guarded Playwright browser helper.
+
+**No application has been submitted.** The original company tracker does not have verified careers links for most companies; the 300 rows are *research targets*, not 300 verified open jobs. The five seeded A*STAR URLs are leads whose availability and work-pass conditions require rechecking.
+
+## Setup
+
+Use Python 3.11 or newer on macOS, Windows PowerShell or Linux.
+
+```bash
+python -m venv .venv
+# macOS/Linux: source .venv/bin/activate
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+python agent.py init
+python agent.py rank
+python agent.py show 1
+python agent.py tailor 1
+python agent.py status 1 REVIEW
+python agent.py browser 1
+```
+
+The browser helper opens the job URL in a new, isolated browser context. You log in manually. It can autofill **only** exact, uniquely labelled text fields defined in `data/form_answers.json` (copy the `.example.json` file and add only verified values). It **never clicks a submit button**. You must inspect all fields and submit manually, after approval. If you submit, record confirmation evidence:
+
+```bash
+python agent.py status 1 APPROVED
+# Type APPROVE 1 when prompted; this only records your review approval.
+# Submit manually in your browser and save employer confirmation.
+python agent.py status 1 SUBMITTED --evidence 'Employer confirmation number or email subject/date'
+# Type CONFIRM 1 when prompted.
+python agent.py export
+```
+
+To add a real vacancy, manually inspect the **official** employer careers page, confirm it is open, and then:
+
+```bash
+python agent.py add --company 'Example Co' --market 'Singapore' --title 'ML Engineer Intern' --url 'https://example.com/careers/job/123' --description 'Python, PyTorch, internship May 2027' --eligibility 'Check Student Pass work exemption and employer policy'
+python agent.py rank
+```
+
+## Workflow and safeguards
+
+1. Research a target company from `data/companies.csv`. Verify the exact official job URL and description. Add only live, relevant jobs to SQLite.
+2. `rank` calculates **rough keyword fit**, not a hiring probability. Review visa rules, graduate eligibility, job language, seniority, and deadlines manually.
+3. `tailor ID` generates an **editable, evidence-based Word draft** in `outputs/`. The generated file contains conservative wording and flags unverified coursework/metrics. Review it, remove internal caveats before sending, and export a PDF yourself after review.
+4. `status ID REVIEW` then `status ID APPROVED` records a human decision. No automatic submission occurs.
+5. `browser ID` opens the vacancy and fills a small allowlist of exact label matches. It does **not** upload files, answer legal eligibility questions, bypass CAPTCHAs, or submit. Upload the reviewed resume manually.
+6. After *you* submit, `status ID SUBMITTED --evidence '...'` records confirmation. `export` writes a portable CSV log.
+
+## User profile and privacy
+
+- Profile: Indian citizen; NUS Student's Pass; no Japanese yet; May 2027 internship availability; full-time work possible subject to NUS approval and proper immigration status.
+- NUS: MSc AI for Science, Aug 2026-Dec 2027. Dell: SWE1/SWE2, Java/Spring Boot/Kafka/Python/Kubernetes and ML diagnostics. IEEE CNN/optimisation publication.
+- Scientific datasets and AI-for-optics are **user-described coursework**; no invented methods, chips, or results.
+- `data/source_resume.pdf` contains private contact information. Keep this folder private. Do not commit it, `data/profile.json`, `data/form_answers.json`, or the SQLite DB to a public repository.
+- Browser sessions are ephemeral and are **not** saved. No credentials are stored by the app. Do not paste passwords into the agent or enable unattended authentication.
+
+## Limitations and next development milestones
+
+- Not a turnkey unattended crawler: many career portals prohibit scraping or automation and have different forms. The Playwright helper works only on visible, uniquely labelled inputs, not every ATS.
+- No LLM API is configured; tailoring is rule/evidence-based, not generative. Adding a model requires an explicit provider, credentials, prompt-injection protection, and claim validation.
+- No automatic job discovery, cloud hosting, email follow-up, CAPTCHA handling, automated visa determination, or employer submission. Add these as separately reviewed modules, subject to site rules.
+- Current seeded openings have not been revalidated at runtime. Work authorisation must be assessed for each vacancy; a Student's Pass is not a general full-time work permit.
+
+## Files
+
+- `agent.py`: CLI, SQLite tracking, matching, resume drafting and guarded browser helper
+- `data/companies.csv`: 300 original target rows
+- `data/seed_jobs.csv`: five earlier A*STAR leads, unverified as currently open
+- `data/profile.json`: source-labelled verified/user-reported profile
+- `data/source_resume.pdf`: original resume (private)
+- `data/form_answers.example.json`: limited autofill example
+- `tests/test_agent.py`: core smoke tests
+# job_agent_project
