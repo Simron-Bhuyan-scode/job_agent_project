@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+data/*.sqlite3
+data/form_answers.json
+data/profile.json
+data/source_resume.pdf
+outputs/*
+!outputs/.gitkeep

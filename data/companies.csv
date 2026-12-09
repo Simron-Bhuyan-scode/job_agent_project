@@ -1,0 +1,301 @@
+id,market,company,priority,role_family,careers_url,verification
+1,Singapore,NCS,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+2,Singapore,Grab,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+3,Singapore,Shopee,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+4,Singapore,Sea Limited,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+5,Singapore,TikTok,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+6,Singapore,ByteDance,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+7,Singapore,A*STAR,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+8,Singapore,ST Engineering,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+9,Singapore,Micron Technology,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+10,Singapore,Singtel,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+11,Singapore,DBS Bank,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+12,Singapore,OCBC,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+13,Singapore,UOB,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+14,Singapore,Airwallex,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+15,Singapore,Bjak,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+16,Singapore,Accenture,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+17,Singapore,Deloitte,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+18,Singapore,Capgemini,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+19,Singapore,IBM,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+20,Singapore,Amazon,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+21,Singapore,Google,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+22,Singapore,Microsoft,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+23,Singapore,Meta,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+24,Singapore,NVIDIA,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+25,Singapore,Tencent,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+26,Singapore,OpenAI,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+27,Singapore,Anthropic,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+28,Singapore,Mistral AI,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+29,Singapore,Databricks,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+30,Singapore,OKX,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+31,Singapore,Binance,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+32,Singapore,Visa,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+33,Singapore,Mastercard,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+34,Singapore,Standard Chartered,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+35,Singapore,Citi,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+36,Singapore,JPMorgan Chase,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+37,Singapore,GIC,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+38,Singapore,Temasek,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+39,Singapore,GovTech Singapore,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+40,Singapore,AI Singapore,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+41,Singapore,Thales,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+42,Singapore,GlobalFoundries,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+43,Singapore,Applied Materials,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+44,Singapore,STMicroelectronics,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+45,Singapore,Keysight Technologies,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+46,Singapore,HP,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+47,Singapore,Dell Technologies,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+48,Singapore,Oracle,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+49,Singapore,SAP,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+50,Singapore,PropertyGuru,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+51,Malaysia,Dell Technologies,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+52,Malaysia,Intel,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+53,Malaysia,Grab,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+54,Malaysia,Shopee,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+55,Malaysia,Sea Limited,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+56,Malaysia,AirAsia MOVE,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+57,Malaysia,Carsome,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+58,Malaysia,Touch n Go Digital,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+59,Malaysia,Maybank,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+60,Malaysia,CIMB,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+61,Malaysia,Public Bank,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+62,Malaysia,Hong Leong Bank,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+63,Malaysia,RHB Bank,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+64,Malaysia,Axiata,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+65,Malaysia,CelcomDigi,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+66,Malaysia,Maxis,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+67,Malaysia,PETRONAS,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+68,Malaysia,Fusionex,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+69,Malaysia,Mesiniaga,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+70,Malaysia,Silverlake Axis,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+71,Malaysia,Experian,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+72,Malaysia,Accenture,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+73,Malaysia,Deloitte,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+74,Malaysia,EY,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+75,Malaysia,PwC,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+76,Malaysia,KPMG,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+77,Malaysia,IBM,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+78,Malaysia,Microsoft,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+79,Malaysia,Google,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+80,Malaysia,Amazon,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+81,Malaysia,Oracle,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+82,Malaysia,SAP,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+83,Malaysia,NVIDIA,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+84,Malaysia,AMD,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+85,Malaysia,Micron Technology,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+86,Malaysia,Infineon Technologies,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+87,Malaysia,Western Digital,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+88,Malaysia,Keysight Technologies,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+89,Malaysia,Bosch,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+90,Malaysia,Continental,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+91,Malaysia,Jabil,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+92,Malaysia,Flex,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+93,Malaysia,BASF,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+94,Malaysia,Manulife,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+95,Malaysia,HSBC,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+96,Malaysia,Standard Chartered,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+97,Malaysia,Finastra,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+98,Malaysia,NielsenIQ,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+99,Malaysia,DKSH,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+100,Malaysia,Capgemini,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+101,Japan,Rakuten,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+102,Japan,Mercari,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+103,Japan,PayPay,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+104,Japan,HENNGE,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+105,Japan,LY Corporation,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+106,Japan,Money Forward,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+107,Japan,Appier,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+108,Japan,Preferred Networks,C,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+109,Japan,Sakana AI,C,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+110,Japan,Sony,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+111,Japan,Woven by Toyota,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+112,Japan,Toyota Motor Corporation,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+113,Japan,Fujitsu,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+114,Japan,NEC,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+115,Japan,NTT DATA,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+116,Japan,NTT,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+117,Japan,Hitachi,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+118,Japan,Panasonic,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+119,Japan,Mitsubishi Electric,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+120,Japan,SoftBank,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+121,Japan,SmartNews,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+122,Japan,Indeed Japan,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+123,Japan,Google Japan,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+124,Japan,Microsoft Japan,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+125,Japan,Amazon Japan,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+126,Japan,NVIDIA Japan,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+127,Japan,IBM Japan,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+128,Japan,Accenture Japan,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+129,Japan,Deloitte Japan,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+130,Japan,PwC Japan,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+131,Japan,KPMG Japan,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+132,Japan,Capgemini Japan,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+133,Japan,Rakuten Symphony,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+134,Japan,DeNA,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+135,Japan,CyberAgent,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+136,Japan,GMO Internet Group,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+137,Japan,Cookpad,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+138,Japan,Sansan,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+139,Japan,Freee,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+140,Japan,LegalOn Technologies,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+141,Japan,Rapyuta Robotics,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+142,Japan,Mujin,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+143,Japan,EdgeCortix,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+144,Japan,Synspective,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+145,Japan,TechnoPro,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+146,Japan,Human Resocia,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+147,Japan,Moneytree,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+148,Japan,GLOBIS,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+149,Japan,Finatext,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+150,Japan,ExaWizards,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+151,Hong Kong,HSBC,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+152,Hong Kong,Hang Seng Bank,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+153,Hong Kong,Standard Chartered,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+154,Hong Kong,JPMorgan Chase,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+155,Hong Kong,Goldman Sachs,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+156,Hong Kong,Morgan Stanley,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+157,Hong Kong,Bank of America,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+158,Hong Kong,Citi,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+159,Hong Kong,Deutsche Bank,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+160,Hong Kong,UBS,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+161,Hong Kong,BNP Paribas,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+162,Hong Kong,Nomura,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+163,Hong Kong,Macquarie Group,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+164,Hong Kong,BlackRock,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+165,Hong Kong,Bloomberg,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+166,Hong Kong,LSEG,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+167,Hong Kong,FactSet,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+168,Hong Kong,S&P Global,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+169,Hong Kong,Moody's,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+170,Hong Kong,Fidelity International,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+171,Hong Kong,AIA,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+172,Hong Kong,Prudential,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+173,Hong Kong,Manulife,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+174,Hong Kong,Futu,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+175,Hong Kong,Tiger Brokers,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+176,Hong Kong,HashKey Group,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+177,Hong Kong,OSL Group,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+178,Hong Kong,Crypto.com,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+179,Hong Kong,Binance,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+180,Hong Kong,Tencent,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+181,Hong Kong,Alibaba Group,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+182,Hong Kong,Ant Group,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+183,Hong Kong,ByteDance,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+184,Hong Kong,Google,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+185,Hong Kong,Microsoft,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+186,Hong Kong,Amazon,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+187,Hong Kong,NVIDIA,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+188,Hong Kong,IBM,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+189,Hong Kong,Accenture,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+190,Hong Kong,Deloitte,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+191,Hong Kong,EY,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+192,Hong Kong,PwC,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+193,Hong Kong,KPMG,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+194,Hong Kong,PCCW,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+195,Hong Kong,HKT,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+196,Hong Kong,Lenovo,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+197,Hong Kong,Cathay Pacific,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+198,Hong Kong,CLP Holdings,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+199,Hong Kong,HKEX,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+200,Hong Kong,WeLab,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+201,"New York, USA",JPMorgan Chase,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+202,"New York, USA",Bloomberg,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+203,"New York, USA",American Express,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+204,"New York, USA",Capital One,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+205,"New York, USA",Goldman Sachs,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+206,"New York, USA",Morgan Stanley,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+207,"New York, USA",Citi,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+208,"New York, USA",Bank of America,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+209,"New York, USA",BlackRock,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+210,"New York, USA",Two Sigma,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+211,"New York, USA",Jane Street,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+212,"New York, USA",Citadel,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+213,"New York, USA",Hudson River Trading,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+214,"New York, USA",Point72,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+215,"New York, USA",Deutsche Bank,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+216,"New York, USA",UBS,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+217,"New York, USA",BNP Paribas,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+218,"New York, USA",Barclays,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+219,"New York, USA",Wells Fargo,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+220,"New York, USA",Amazon,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+221,"New York, USA",Google,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+222,"New York, USA",Microsoft,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+223,"New York, USA",Meta,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+224,"New York, USA",Apple,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+225,"New York, USA",NVIDIA,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+226,"New York, USA",IBM,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+227,"New York, USA",Oracle,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+228,"New York, USA",Datadog,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+229,"New York, USA",MongoDB,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+230,"New York, USA",Cloudflare,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+231,"New York, USA",Snowflake,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+232,"New York, USA",Databricks,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+233,"New York, USA",Confluent,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+234,"New York, USA",Elastic,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+235,"New York, USA",Palo Alto Networks,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+236,"New York, USA",CrowdStrike,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+237,"New York, USA",OpenAI,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+238,"New York, USA",Anthropic,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+239,"New York, USA",Scale AI,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+240,"New York, USA",Perplexity,C,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+241,"New York, USA",Ramp,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+242,"New York, USA",Plaid,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+243,"New York, USA",Dataminr,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+244,"New York, USA",Etsy,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+245,"New York, USA",Spotify,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+246,"New York, USA",Duolingo,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+247,"New York, USA",Adobe,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+248,"New York, USA",Salesforce,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+249,"New York, USA",Accenture,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+250,"New York, USA",Figma,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+251,Switzerland,Google Switzerland,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+252,Switzerland,Microsoft Switzerland,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+253,Switzerland,NVIDIA,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+254,Switzerland,IBM Research,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+255,Switzerland,ETH Zurich,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+256,Switzerland,EPFL,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+257,Switzerland,ELCA,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+258,Switzerland,Swisscom,A,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+259,Switzerland,Digitec Galaxus,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+260,Switzerland,Avaloq,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+261,Switzerland,UBS,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+262,Switzerland,Swissquote,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+263,Switzerland,SIX Group,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+264,Switzerland,Proton,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+265,Switzerland,Logitech,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+266,Switzerland,Apple,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+267,Switzerland,Amazon,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+268,Switzerland,Huawei Switzerland,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+269,Switzerland,Siemens,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+270,Switzerland,ABB,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+271,Switzerland,Schindler,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+272,Switzerland,Roche,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+273,Switzerland,Novartis,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+274,Switzerland,Lonza,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+275,Switzerland,Syngenta,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+276,Switzerland,Nestle,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+277,Switzerland,Philip Morris International,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+278,Switzerland,Givaudan,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+279,Switzerland,Buhler Group,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+280,Switzerland,Sensirion,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+281,Switzerland,Inficon,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+282,Switzerland,VAT Group,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+283,Switzerland,STMicroelectronics,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+284,Switzerland,CERN,A,Research Engineer; Scientific ML; AI/ML Engineer,,Not checked
+285,Switzerland,SBB,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+286,Switzerland,Zuhlke,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+287,Switzerland,EPAM Systems,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+288,Switzerland,Accenture Switzerland,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+289,Switzerland,Deloitte Switzerland,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+290,Switzerland,PwC Switzerland,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+291,Switzerland,EY Switzerland,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+292,Switzerland,KPMG Switzerland,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+293,Switzerland,Oracle,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+294,Switzerland,SAP,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+295,Switzerland,Temenos,A,Backend Engineer; Platform Engineer; ML Engineer,,Not checked
+296,Switzerland,BLP Digital,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+297,Switzerland,DeepJudge,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+298,Switzerland,RIVR,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+299,Switzerland,Blockstream,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
+300,Switzerland,On,B,Software Engineer; AI/ML Engineer; Data Engineer,,Not checked
