@@ -180,6 +180,8 @@ def browser(job_id, attach_resume=False, interactive_mode=False):
         browser=p.chromium.launch(headless=False)
         context=browser.new_context(accept_downloads=False)
         page=context.new_page();page.goto(url,wait_until='domcontentloaded',timeout=45000)
+        from apply_navigation import advance_to_application
+        page=advance_to_application(page,context)
         for label,value in answers.items():
             if not isinstance(value,str) or not value.strip():continue
             try:
