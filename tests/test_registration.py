@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from registration import generate_password
 
 class RegistrationTests(unittest.TestCase):
@@ -17,6 +18,15 @@ class RegistrationTests(unittest.TestCase):
         for length in (7, 19):
             with self.assertRaises(ValueError):
                 generate_password(length)
+
+
+    @patch("builtins.input", return_value="NO")
+    def test_register_not_clicked_without_consent(self, _):
+        from unittest.mock import MagicMock
+        from registration import click_register_after_consent
+        page = MagicMock()
+        self.assertFalse(click_register_after_consent(page))
+        page.get_by_role.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()
