@@ -129,3 +129,15 @@ python agent.py show 20
 An HTTP 404 for `--board COMPANY_BOARD_TOKEN` means the example placeholder was not replaced with a verified official ATS board ID. The discovery command now reports this without a full traceback.
 
 The original PDF remains unchanged and application submission is still manual.
+
+## Browser attachment (opt-in)
+
+After reviewing a job, use:
+
+```bash
+python agent.py browser JOB_ID --attach-resume
+```
+
+This opens the official job URL, fills only exact labelled fields from the local answers file, and attaches `data/master_resume.pdf` **only when the current page has exactly one file-upload input**. Multiple upload controls, missing files and failed attachments require manual handling. Check the attachment and every answer before manually submitting. The command never clicks Submit and does not confirm an application was sent.
+
+Mixed titles such as `Senior Research Engineer / Research Engineer` are now `REVIEW_NEEDED` rather than automatically blocked, but the employer's junior-track requirements must still be checked.
