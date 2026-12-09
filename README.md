@@ -259,3 +259,9 @@ GEMINI_MODEL=gemini-3.8-flash
 The local navigator retries a primary Gemini model once after a 503 capacity/overload response, then falls back to the documented `gemini-3.1-flash-lite` model. It does not retry 401/403 authentication failures or 429 quota errors as capacity errors. The fallback code and tests are on `feature/automatic-account-registration`.
 
 The `.env` and `data/outlook_settings.json` files were removed from this branch because local secrets and personal configuration must not be committed. Recreate `.env` locally after pulling; `.env` is gitignored. Use a newly generated Gemini API key: any key previously committed or pasted into a support conversation must be revoked. Do not restore the old value.
+
+## Playwright closed-tab recovery and Apply diagnostics
+
+The browser-navigation helper now filters out closed tabs, identifies the currently live tab after Apply Now, checks for popups/new tabs, and prints a short list of open tab URLs. The interactive menu refreshes its active page before each command, so a stale Page reference no longer causes repeated `TargetClosedError` messages during scans. If an ATS flow closes every page, the agent reports that and stops rather than acting on a stale element. Tests cover recovery to the last live tab.
+
+Gemini fallback logs now distinguish a provider capacity failure from a model response that returned no unambiguous account-creation choice. It also recognises an HTTP 503 exposed as an exception status attribute.
