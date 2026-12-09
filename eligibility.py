@@ -34,8 +34,11 @@ def assess(job):
     technical = min(100, 10 + sum(weight for term, weight in TECH_TERMS.items() if term in lower))
     blockers = []
     warnings = []
-    if SENIOR_TITLES.search(title):
+    mixed_seniority = bool(re.search(r"\\bsenior\\s+research\\s+engineer\\s*/\\s*research\\s+engineer\\b", title, re.I))
+    if SENIOR_TITLES.search(title) and not mixed_seniority:
         blockers.append("Senior/management-level title")
+    if mixed_seniority:
+        warnings.append("Mixed senior/non-senior title: confirm the junior track and its requirements")
     if PHD_TITLES.search(title):
         blockers.append("PhD-level role title")
     if PHD_REQUIREMENT.search(description):
