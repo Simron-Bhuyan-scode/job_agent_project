@@ -165,6 +165,8 @@ def export():
 def browser(job_id, attach_resume=False, interactive_mode=False):
     """Browser assist: fills a limited set of known fields; never clicks submit."""
     from playwright.sync_api import sync_playwright
+    from datetime import datetime, timezone
+    workflow_started_at = datetime.now(timezone.utc)
     with conn() as c:
         j=c.execute('SELECT * FROM jobs WHERE id=?',(job_id,)).fetchone()
         if not j:raise ValueError('Unknown job')
@@ -204,7 +206,7 @@ def browser(job_id, attach_resume=False, interactive_mode=False):
         if interactive_mode:
             from form_assistant import interactive
             print('Navigate to Apply Now / registration in the browser, then return here.')
-            interactive(page, ROOT)
+            interactive(page, ROOT, workflow_started_at)
         print('Browser open. Review all fields and attachments. Submit MANUALLY only after approval. This program never clicks Submit.')
         input('Press ENTER to close browser (do not close until finished reviewing)...')
         browser.close()

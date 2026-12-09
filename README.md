@@ -161,3 +161,18 @@ Run `python agent.py browser 1 --interactive`. The browser attempts to click **o
 The interactive menu has option **5 Open Outlook for verification**, which opens `https://outlook.office.com/mail/` in a separate browser tab. This does **not** read email automatically or follow verification links. You sign in to Outlook and review the verification message yourself. Full automatic verification requires a separately authorised Microsoft Graph OAuth connection, sender and link validation, and site-specific verification handling; none of that is implemented yet. No mailbox password is stored by the agent.
 
 This branch has not been live-tested against the A*STAR registration system. Test with `python -m unittest discover -s tests -p "test_*.py"`.
+
+## Automatic Outlook account-verification email lookup (Microsoft Graph)
+
+The browser flow now has an optional local Outlook lookup. This is separate from ChatGPT's connected Outlook mailbox: the local Python app needs its own Microsoft Entra delegated OAuth registration.
+
+1. Create a **public client / mobile & desktop** app registration in Microsoft Entra for your Microsoft 365 work/school tenant (or ask NUS IT if user app registration is restricted).
+2. Add delegated Microsoft Graph permissions `Mail.Read` and `User.Read`; enable public-client/device-code flow. No client secret is required for a public client.
+3. Set the app's Application (client) ID in your local shell: `export MSAL_CLIENT_ID="YOUR_CLIENT_ID"`.
+4. Install updated dependencies: `python -m pip install -r requirements.txt`.
+5. Copy `data/outlook_settings.example.json` to `data/outlook_settings.json`. Keep only sender domains and link domains confirmed from the employer's official careers site/email. The local file is gitignored.
+6. Run `python agent.py browser JOB_ID --interactive`, finish the employer's registration step, then choose **6 Retrieve and open trusted verification link**. Complete Microsoft device-code login if prompted.
+
+The helper checks messages received after the application browser flow started, addressed to the configured email, from allowlisted sender domains, and with exactly one HTTPS verification-like link on an allowlisted link domain. It opens only that unique matching link. It does not read unrelated messages, click arbitrary links, handle CAPTCHA/MFA challenges, submit applications, accept terms, or register accounts. If sender/link domains differ from the configured list, the helper stops and asks for manual review. Do not add a domain to the allowlist until you have independently verified it against official employer documentation.
+
+NUS tenant policy may require administrator consent or block custom application registrations. The ChatGPT Outlook connection does not share its token with this local Python process. The local Graph integration has not been live-tested against the A*STAR ATS; verify locally with the automated unit tests and complete registration manually where the site requires a challenge.
