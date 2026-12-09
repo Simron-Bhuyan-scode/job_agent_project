@@ -1,6 +1,8 @@
 """Interactive, review-only application form assistant."""
 import getpass
 import json
+import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 def safe_fill(page, label, value):
@@ -86,12 +88,15 @@ def attach_resume(page, resume_path):
     except Exception as exc:
         print("Attachment requires manual action:", type(exc).__name__)
 
-def interactive(page, root):
+def interactive(page, root, started_at=None):
     """User navigates, logs in, and selects when to scan/fill current page."""
     answers_path = root / "data" / "form_answers.json"
     answers = json.loads(answers_path.read_text()) if answers_path.exists() else {}
+    started_at = started_at or datetime.now(timezone.utc)
+    outlook_settings_path = root / "data" / "outlook_settings.json"
+    outlook_settings = json.loads(outlook_settings_path.read_text()) if outlook_settings_path.exists() else {}
     while True:
-        print("\n1 Scan current page | 2 Fill registration | 3 Attach original PDF | 4 Fill saved routine answers | 5 Open Outlook for verification | 6 Exit")
+        print("\n1 Scan current page | 2 Fill registration | 3 Attach original PDF | 4 Fill saved routine answers | 5 Open Outlook tab | 6 Retrieve and open trusted verification link | 7 Exit")
         choice = input("Choice: ").strip()
         if choice == "1":
             scan(page)
@@ -116,6 +121,27 @@ def interactive(page, root):
             print("Outlook opened in another tab. Sign in and inspect the verification email manually.")
             print("Do not open unrelated links. Return to the application tab to finish verification.")
         elif choice == "6":
+            try:
+                from outlook_verification import wait_for_verification
+                client_id = os.environ.get("MSAL_CLIENT_ID", "")
+                sender_domains = outlook_settings.get("trusted_sender_domains", [])
+                link_domains = outlook_settings.get("trusted_link_domains", [])
+                recipient = outlook_settings.get("email", answers.get("Email Address", "simronbhuyan@u.nus.edu"))
+                if not sender_domains or not link_domains:
+                    print("Configure data/outlook_settings.json with employer sender/link domains verified from its official careers site.")
+                    continue
+                print("Microsoft sign-in may show a device code. Complete it only at Microsoft's official sign-in page.")
+                result = wait_for_verification(client_id, recipient, started_at, sender_domains, link_domains)
+                if not result:
+                    print("No unique trusted verification email found. Check Outlook manually; no link was opened.")
+                    continue
+                print("Matched verification email:", result["subject"], "from", result["sender"])
+                print("Opening verified link from allowlisted domain:", result["url"])
+                page.goto(result["url"], wait_until="domcontentloaded", timeout=45000)
+                print("Verification link opened. Complete any remaining challenge manually.")
+            except Exception as exc:
+                print("Outlook verification step unavailable:", type(exc).__name__, str(exc))
+        elif choice == "7":
             break
         else:
-            print("Choose 1–6. The assistant never clicks Register, Accept or Submit.")
+            print("Choose 1–7. The assistant never clicks Register, Accept or Submit.")
