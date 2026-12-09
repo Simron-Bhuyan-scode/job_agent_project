@@ -22,7 +22,7 @@ def build_candidates(page, limit=100):
     candidates = []
     for frame_index, frame in enumerate(page.frames):
         try:
-            locator = frame.locator("a, button, [role='button'], [role='link'], [tabindex]")
+            locator = frame.locator("a, button, [role='button'], [role='link'], [tabindex], [onclick]")
             count = min(locator.count(), limit)
             for idx in range(count):
                 element = locator.nth(idx)
