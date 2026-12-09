@@ -101,10 +101,11 @@ def interactive(page, root, started_at=None):
         if choice == "1":
             scan(page)
         elif choice == "2":
+            from registration import prepare_registration
             email = answers.get("Email Address", "simronbhuyan@u.nus.edu")
             first = answers.get("First Name", "Simron")
             last = answers.get("Last Name", "Bhuyan")
-            fill_registration(page, email, first, last)
+            prepare_registration(page, email, first, last)
         elif choice == "3":
             attach_resume(page, root / "data" / "master_resume.pdf")
         elif choice == "4":
@@ -143,5 +144,8 @@ def interactive(page, root, started_at=None):
                 print("Outlook verification step unavailable:", type(exc).__name__, str(exc))
         elif choice == "7":
             break
+        elif choice == "8":
+            from registration import click_register_after_consent
+            click_register_after_consent(page)
         else:
-            print("Choose 1–7. The assistant never clicks Register, Accept or Submit.")
+            print("Choose 1–8. Register is clicked only after your typed consent and a checked Terms of Use box.")
