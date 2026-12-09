@@ -7,6 +7,7 @@ import json
 import re
 from urllib.parse import quote
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
 def plain(value):
     value = re.sub(r"<[^>]*>", " ", value or "")
@@ -14,10 +15,15 @@ def plain(value):
 
 def fetch_json(url):
     req = Request(url, headers={"User-Agent": "JobAgentResearch/1.0", "Accept": "application/json"})
-    with urlopen(req, timeout=20) as response:
-        if response.status != 200:
-            raise RuntimeError("Job feed returned HTTP " + str(response.status))
-        return json.load(response)
+    try:
+        with urlopen(req, timeout=20) as response:
+            if response.status != 200:
+                raise RuntimeError("Job feed returned HTTP " + str(response.status))
+            return json.load(response)
+    except HTTPError as exc:
+        raise RuntimeError(f"Job board returned HTTP {exc.code}. Verify the official board identifier; example tokens are not real boards.") from exc
+    except URLError as exc:
+        raise RuntimeError(f"Cannot reach job board: {exc.reason}") from exc
 
 def collect(provider, board):
     if not re.fullmatch(r"[A-Za-z0-9_-]{2,100}", board):
