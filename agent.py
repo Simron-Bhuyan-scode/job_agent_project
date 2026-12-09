@@ -162,13 +162,17 @@ def export():
         print('Exported',out)
 
 
-def browser(job_id):
+def browser(job_id, attach_resume=False):
     """Browser assist: fills a limited set of known fields; never clicks submit."""
     from playwright.sync_api import sync_playwright
     with conn() as c:
         j=c.execute('SELECT * FROM jobs WHERE id=?',(job_id,)).fetchone()
         if not j:raise ValueError('Unknown job')
         url=j['url']
+    if attach_resume:
+        resume = ROOT / 'data' / 'master_resume.pdf'
+        if not resume.is_file() or resume.read_bytes()[:5] != b'%PDF-':
+            raise ValueError('Original PDF missing: data/master_resume.pdf')
     print('Opening',url,'\nOnly fields explicitly listed in data/form_answers.json are eligible for autofill.')
     answers_path=ROOT/'data'/'form_answers.json'
     answers=json.loads(answers_path.read_text()) if answers_path.exists() else {}
@@ -184,7 +188,18 @@ def browser(job_id):
                     tag=loc.first.evaluate('(el)=>el.tagName.toLowerCase()')
                     if tag in ('input','textarea'):loc.fill(value,timeout=2000);print('Filled:',label)
             except Exception as e:print('Skipped:',label,type(e).__name__)
-        print('Browser open. Review everything and submit MANUALLY if approved. This program never clicks Submit.')
+        if attach_resume:
+            # Only attach when exactly one file input exists; multiple uploads need human choice.
+            file_inputs = page.locator('input[type="file"]')
+            if file_inputs.count() == 1:
+                try:
+                    file_inputs.set_input_files(str(resume))
+                    print('Attached original master PDF (unchanged). Verify attachment on the page.')
+                except Exception as e:
+                    print('Resume attachment requires manual action:', type(e).__name__)
+            else:
+                print('Found', file_inputs.count(), 'file inputs; attach the original PDF manually.')
+        print('Browser open. Review all fields and attachments. Submit MANUALLY only after approval. This program never clicks Submit.')
         input('Press ENTER to close browser (do not close until finished reviewing)...')
         browser.close()
 
@@ -202,6 +217,8 @@ def main():
     p.add_argument('--limit',type=int,default=100)
     for name in ('show','tailor','browser'):
         p=sub.add_parser(name);p.add_argument('id',type=int)
+        if name == 'browser':
+            p.add_argument('--attach-resume', action='store_true', help='Attach unchanged master PDF if exactly one upload input exists')
     p=sub.add_parser('status');p.add_argument('id',type=int);p.add_argument('state',choices=STATES);p.add_argument('--evidence',default='')
     args=a.parse_args()
     try:
@@ -211,7 +228,7 @@ def main():
         elif args.cmd=='discover':discover(args.provider,args.board,args.company,args.market,args.limit)
         elif args.cmd=='show':show(args.id)
         elif args.cmd=='tailor':tailor(args.id)
-        elif args.cmd=='browser':browser(args.id)
+        elif args.cmd=='browser':browser(args.id,args.attach_resume)
         elif args.cmd=='status':transition(args.id,args.state,args.evidence)
         elif args.cmd=='export':export()
     except (ValueError,sqlite3.Error,RuntimeError) as e:print('Error:',e,file=sys.stderr);sys.exit(1)
