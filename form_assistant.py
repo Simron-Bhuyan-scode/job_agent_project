@@ -91,7 +91,7 @@ def interactive(page, root):
     answers_path = root / "data" / "form_answers.json"
     answers = json.loads(answers_path.read_text()) if answers_path.exists() else {}
     while True:
-        print("\n1 Scan current page | 2 Fill registration | 3 Attach original PDF | 4 Fill saved routine answers | 5 Exit")
+        print("\n1 Scan current page | 2 Fill registration | 3 Attach original PDF | 4 Fill saved routine answers | 5 Open Outlook for verification | 6 Exit")
         choice = input("Choice: ").strip()
         if choice == "1":
             scan(page)
@@ -111,6 +111,11 @@ def interactive(page, root):
                 except Exception as exc:
                     print("Skipped", label, type(exc).__name__)
         elif choice == "5":
+            mailbox = page.context.new_page()
+            mailbox.goto("https://outlook.office.com/mail/", wait_until="domcontentloaded", timeout=45000)
+            print("Outlook opened in another tab. Sign in and inspect the verification email manually.")
+            print("Do not open unrelated links. Return to the application tab to finish verification.")
+        elif choice == "6":
             break
         else:
-            print("Choose 1–5. The assistant never clicks Register, Accept or Submit.")
+            print("Choose 1–6. The assistant never clicks Register, Accept or Submit.")
