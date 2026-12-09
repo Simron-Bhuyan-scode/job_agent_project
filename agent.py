@@ -74,21 +74,28 @@ def discover(provider, board, company, market, limit=100):
 
 
 def score(job):
-    text=(job['title']+' '+(job['description'] or '')).lower()
-    terms={'machine learning':15,'research engineer':14,'software engineer':13,'backend':14,'java':10,'spring':10,'kafka':12,'kubernetes':10,'python':10,'deep learning':12,'scientific':12,'data scientist':10,'intern':6,'computer vision':10,'pytorch':10}
-    val=min(100,12+sum(w for t,w in terms.items() if t in text))
-    if re.search(r'japanese (required|fluency|native)|jlpt n[123] required',text):val=max(0,val-35)
-    if re.search(r'citizenship required|citizens only|permanent residents only',text):val=max(0,val-45)
-    return val
+    """Technical match only. Eligibility is a separate gate."""
+    from eligibility import assess
+    return assess(job)['technical']
 
 
 def rank():
+    from eligibility import assess
     with conn() as c:
         jobs=c.execute('SELECT * FROM jobs').fetchall()
-        for j in jobs:c.execute('UPDATE jobs SET fit=? WHERE id=?',(score(j),j['id']))
-        for j in c.execute('SELECT id,company,title,fit,status,eligibility FROM jobs ORDER BY fit DESC,id LIMIT 30'):
-            print(f"#{j['id']:03d} {j['fit']:3d}/100 {j['company']} | {j['title']} | {j['status']} | {j['eligibility']}")
-    print('Scores are keyword heuristics, not hiring probabilities or eligibility decisions.')
+        for j in jobs:
+            result=assess(j)
+            c.execute('UPDATE jobs SET fit=? WHERE id=?',(result['technical'],j['id']))
+        reviewed=[]
+        for j in jobs:
+            result=assess(j)
+            reviewed.append((j, result))
+        reviewed.sort(key=lambda item: (item[1]['status'] != 'REVIEW_NEEDED', -item[1]['technical'], item[0]['id']))
+        for j, result in reviewed[:50]:
+            reason='; '.join(result['reasons'][:2])
+            print(f"#{j['id']:03d} {result['technical']:3d}/100 {result['status']} | {j['company']} | {j['title']} | {reason}")
+    print('Technical scores are heuristics, not ATS scores or hiring probabilities. BLOCKED means do not prioritise; REVIEW_NEEDED still requires eligibility checks.')
+
 
 
 def show(job_id):
@@ -106,6 +113,10 @@ def transition(job_id,new,detail=''):
         allowed={'DISCOVERED':{'REVIEW','BLOCKED','CLOSED'},'REVIEW':{'APPROVED','REJECTED','BLOCKED'},'APPROVED':{'REVIEW','SUBMITTED','BLOCKED'},'SUBMITTED':set(),'REJECTED':{'REVIEW'},'BLOCKED':{'REVIEW'},'CLOSED':{'REVIEW'}}
         if new not in allowed[j['status']]:raise ValueError(f"Not allowed: {j['status']} -> {new}")
         if new=='APPROVED':
+            from eligibility import assess
+            screening = assess(j)
+            if screening['status'] == 'BLOCKED':
+                raise ValueError('Cannot approve a likely ineligible role: ' + '; '.join(screening['reasons']))
             token=input(f'Type APPROVE {job_id} to authorise review completion (NOT submission): ')
             if token!=f'APPROVE {job_id}':raise ValueError('Approval not given')
         if new=='SUBMITTED':
@@ -203,6 +214,6 @@ def main():
         elif args.cmd=='browser':browser(args.id)
         elif args.cmd=='status':transition(args.id,args.state,args.evidence)
         elif args.cmd=='export':export()
-    except (ValueError,sqlite3.Error) as e:print('Error:',e,file=sys.stderr);sys.exit(1)
+    except (ValueError,sqlite3.Error,RuntimeError) as e:print('Error:',e,file=sys.stderr);sys.exit(1)
 
 if __name__=='__main__':main()

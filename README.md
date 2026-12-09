@@ -113,3 +113,19 @@ python -m unittest discover -s tests -p "test_*.py"
 ```
 
 Use `data/master_resume.pdf` unchanged; `python agent.py tailor ID` merely associates that file with the job. The browser helper does not submit applications.
+
+## Eligibility screening (December 2026 update)
+
+`python agent.py rank` now separates technical keyword relevance from eligibility screening. Senior/Staff/Principal/Manager/Director titles, explicit PhD requirements, Japanese proficiency requirements and experience requirements above the current 1–3-year target are flagged as `BLOCKED` in the ranking output. Those postings cannot be marked `APPROVED` through the CLI. Citizenship/sponsorship signals are warnings for manual verification, not legal conclusions. The existing database application status is not silently rewritten by `rank`. Jobs without a full description remain `REVIEW_NEEDED`, not confirmed eligible.
+
+Use:
+
+```bash
+python -m unittest discover -s tests -p "test_*.py"
+python agent.py rank
+python agent.py show 20
+```
+
+An HTTP 404 for `--board COMPANY_BOARD_TOKEN` means the example placeholder was not replaced with a verified official ATS board ID. The discovery command now reports this without a full traceback.
+
+The original PDF remains unchanged and application submission is still manual.
