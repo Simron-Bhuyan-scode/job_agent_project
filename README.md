@@ -265,3 +265,7 @@ The `.env` and `data/outlook_settings.json` files were removed from this branch 
 The browser-navigation helper now filters out closed tabs, identifies the currently live tab after Apply Now, checks for popups/new tabs, and prints a short list of open tab URLs. The interactive menu refreshes its active page before each command, so a stale Page reference no longer causes repeated `TargetClosedError` messages during scans. If an ATS flow closes every page, the agent reports that and stops rather than acting on a stale element. Tests cover recovery to the last live tab.
 
 Gemini fallback logs now distinguish a provider capacity failure from a model response that returned no unambiguous account-creation choice. It also recognises an HTTP 503 exposed as an exception status attribute.
+
+### A*STAR SAP registration page reached
+
+A live run confirmed that Apply Now opens SAP SuccessFactors host `career44.sapsf.com` with `login_ns=register`, and the helper detected two password inputs (registration form detected). In interactive mode, option **2** fills email/name fields where exact labels are found, generates a password matching the displayed rules, and stores it in macOS Keychain. Review all populated values, choose Country/Region of Residence manually, and check consent/marketing options yourself. The menu now explicitly shows option **8**; use it only after reviewing and agreeing to Terms and personally ticking the Terms checkbox. It clicks a unique Register button only after the terminal confirmation `I AGREE`.
