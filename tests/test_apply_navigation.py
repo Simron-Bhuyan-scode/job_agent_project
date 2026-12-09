@@ -5,6 +5,7 @@ from apply_navigation import advance_to_application, _select_apply_candidate, _r
 class ApplyNavigationTests(unittest.TestCase):
     def test_no_apply_button_leaves_page(self):
         page = MagicMock()
+        page.is_closed.return_value = False
         page.locator.return_value.count.return_value = 0
         context = MagicMock()
         context.pages = [page]
@@ -14,6 +15,7 @@ class ApplyNavigationTests(unittest.TestCase):
 
     def test_existing_registration_form_is_not_clicked(self):
         page = MagicMock()
+        page.is_closed.return_value = False
         page.locator.return_value.count.return_value = 2
         context = MagicMock()
         context.pages = [page]
