@@ -7,3 +7,5 @@ data/profile.json
 data/source_resume.pdf
 outputs/*
 !outputs/.gitkeep
+
+data/master_resume.pdf
