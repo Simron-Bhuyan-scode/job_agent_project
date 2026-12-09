@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import MagicMock
-from apply_navigation import advance_to_application, _select_apply_candidate
+from apply_navigation import advance_to_application, _select_apply_candidate, _resolve_page, _is_open
 
 class ApplyNavigationTests(unittest.TestCase):
     def test_no_apply_button_leaves_page(self):
@@ -34,6 +34,24 @@ class ApplyNavigationTests(unittest.TestCase):
         two = {"info": {"text": "Apply Now", "aria": "",
                         "href": "https://careers.example/b", "tag": "a", "region": ""}}
         self.assertIsNone(_select_apply_candidate([one, two]))
+
+
+    def test_closed_preferred_page_recovers_to_last_open_tab(self):
+        closed = MagicMock()
+        closed.is_closed.return_value = True
+        live = MagicMock()
+        live.is_closed.return_value = False
+        context = MagicMock()
+        context.pages = [closed, live]
+        self.assertIs(_resolve_page(context, closed), live)
+
+    def test_open_preferred_page_is_retained_when_last(self):
+        live = MagicMock()
+        live.is_closed.return_value = False
+        context = MagicMock()
+        context.pages = [live]
+        self.assertTrue(_is_open(live))
+        self.assertIs(_resolve_page(context, live), live)
 
 if __name__ == "__main__":
     unittest.main()
