@@ -74,3 +74,17 @@ python agent.py rank
 - `data/form_answers.example.json`: limited autofill example
 - `tests/test_agent.py`: core smoke tests
 # job_agent_project
+
+## LaTeX PDF resume generation
+
+Install a LaTeX distribution containing `pdflatex`. On Ubuntu/Debian:
+
+```bash
+sudo apt update
+sudo apt install texlive-latex-base texlive-latex-recommended texlive-fonts-recommended poppler-utils
+python agent.py init
+python agent.py tailor 1
+```
+
+The `tailor` command now writes `outputs/job_001_tailored_REVIEW.tex` and `outputs/job_001_tailored_REVIEW.pdf`. It requires `pdflatex`; a missing compiler raises an actionable error. Review the resume before uploading it. Text-based PDFs improve ATS parsing but do not guarantee any numerical ATS score. Job-specific matching against the complete vacancy description is a separate future feature.
+
