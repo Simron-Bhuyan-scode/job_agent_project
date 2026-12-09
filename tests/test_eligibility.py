@@ -23,6 +23,11 @@ class EligibilityTests(unittest.TestCase):
         self.assertEqual(result["status"], "REVIEW_NEEDED")
         self.assertFalse(result["eligible_to_auto_apply"])
 
+    def test_mixed_seniority_title_is_reviewable(self):
+        result=self.check("Senior Research Engineer / Research Engineer, Hub of the Future")
+        self.assertEqual(result["status"], "REVIEW_NEEDED")
+        self.assertTrue(any("Mixed senior" in x for x in result["reasons"]))
+
     def test_japanese_language_required(self):
         result=self.check("Backend Engineer", "Business-level Japanese required")
         self.assertEqual(result["status"], "BLOCKED")
