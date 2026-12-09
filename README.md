@@ -273,3 +273,7 @@ A live run confirmed that Apply Now opens SAP SuccessFactors host `career44.saps
 ### SAP SuccessFactors registration field matching
 
 The A*STAR registration page was reached successfully. The previous live attempt detected the two password fields, generated a password and stored it in macOS Keychain, but did not match email/name fields because the helper previously required exact accessible labels on the top-level page. The revised helper inspects visible inputs across attached frames and matches only high-confidence semantic metadata (associated label, placeholder, aria-label, name, id and autocomplete). Ties and unclear fields are left untouched. The Scan menu now reports this metadata without reading input values. The menu explicitly displays option 8 for Register after the user has reviewed Terms, checked the Terms checkbox, and typed `I AGREE`.
+
+### Chromium profile already in use
+
+The agent detects Playwright's `Opening in existing browser session` / profile-in-use error and prints a focused recovery message. The persistent `.browser_profile/` directory holds the saved employer/Outlook browser session; do not delete it or its lock files. Close any existing **Google Chrome for Testing** window/process created by the job agent, then rerun the command. If a previous run crashed, inspect/quit only the leftover Playwright Chromium process; do not terminate the user's ordinary Chrome browser unless they intend to close it.
