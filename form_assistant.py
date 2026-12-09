@@ -20,6 +20,13 @@ def safe_fill(page, label, value):
 
 def scan(page):
     """Print visible form field metadata without values, credentials or page text."""
+    try:
+        if page is None or page.is_closed():
+            print("Selected browser tab is closed. Choose another open tab and retry.")
+            return
+    except Exception:
+        print("Selected browser tab is no longer available.")
+        return
     for frame in page.frames:
         try:
             fields = frame.locator("input, select, textarea")
@@ -67,6 +74,13 @@ def fill_registration(page, email, first, last):
     print("Country of residence, marketing preferences and Terms of Use must be reviewed and set manually.")
 
 def attach_resume(page, resume_path):
+    try:
+        if page is None or page.is_closed():
+            print("Selected browser tab is closed; resume was not attached.")
+            return
+    except Exception:
+        print("Selected browser tab is unavailable; resume was not attached.")
+        return
     path = Path(resume_path)
     if not path.is_file() or path.read_bytes()[:5] != b"%PDF-":
         print("Original PDF not found or invalid; attachment skipped.")
@@ -95,12 +109,29 @@ def interactive(page, root, started_at=None):
     started_at = started_at or datetime.now(timezone.utc)
     outlook_settings_path = root / "data" / "outlook_settings.json"
     outlook_settings = json.loads(outlook_settings_path.read_text()) if outlook_settings_path.exists() else {}
+    browser_context = page.context if page is not None else None
     while True:
+        # Recover from an ATS popup/redirect closing the previous tab.
+        if browser_context is not None:
+            try:
+                open_tabs = [tab for tab in browser_context.pages if not tab.is_closed()]
+                if page is None or page.is_closed():
+                    page = open_tabs[-1] if open_tabs else None
+                    if page is not None:
+                        print("Switched to live browser tab:", page.url)
+                elif open_tabs and open_tabs[-1] is not page:
+                    page = open_tabs[-1]
+                    print("Current browser tab:", page.url)
+            except Exception:
+                page = None
         print("\n1 Scan current page | 2 Fill registration | 3 Attach original PDF | 4 Fill saved routine answers | 5 Open Outlook tab | 6 Retrieve and open trusted verification link | 7 Exit")
         choice = input("Choice: ").strip()
         if choice == "1":
             scan(page)
         elif choice == "2":
+            if page is None:
+                print("No live browser tab is available.")
+                continue
             from registration import prepare_registration
             email = answers.get("Email Address", "simronbhuyan@u.nus.edu")
             first = answers.get("First Name", "Simron")
