@@ -124,7 +124,7 @@ def interactive(page, root, started_at=None):
                     print("Current browser tab:", page.url)
             except Exception:
                 page = None
-        print("\n1 Scan current page | 2 Fill registration | 3 Attach original PDF | 4 Fill saved routine answers | 5 Open Outlook tab | 6 Retrieve and open trusted verification link | 7 Exit")
+        print("\n1 Scan current page | 2 Autofill registration + generate/save password | 3 Attach original PDF | 4 Fill saved routine answers | 5 Open Outlook tab | 6 Retrieve verification link (Graph setup) | 7 Exit | 8 Register after you accept Terms")
         choice = input("Choice: ").strip()
         if choice == "1":
             scan(page)
@@ -136,7 +136,10 @@ def interactive(page, root, started_at=None):
             email = answers.get("Email Address", "simronbhuyan@u.nus.edu")
             first = answers.get("First Name", "Simron")
             last = answers.get("Last Name", "Bhuyan")
-            prepare_registration(page, email, first, last)
+            ok = prepare_registration(page, email, first, last)
+            if ok:
+                print("Registration fields prepared. Review every field and choose Country/Region of Residence yourself.")
+                print("After reviewing the Terms, tick the Terms checkbox yourself. Option 8 is available only after you agree.")
         elif choice == "3":
             attach_resume(page, root / "data" / "master_resume.pdf")
         elif choice == "4":
@@ -177,6 +180,9 @@ def interactive(page, root, started_at=None):
             break
         elif choice == "8":
             from registration import click_register_after_consent
+            if page is None:
+                print("No live browser tab is available.")
+                continue
             click_register_after_consent(page)
         else:
             print("Choose 1–8. Register is clicked only after your typed consent and a checked Terms of Use box.")
