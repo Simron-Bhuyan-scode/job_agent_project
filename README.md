@@ -92,3 +92,24 @@ The `tailor` command now writes `outputs/job_001_tailored_REVIEW.tex` and `outpu
 ## Original resume only (current behaviour)
 
 The user-provided PDF is the single source for all applications. **Do not rewrite or regenerate it.** Copy the exact PDF into `data/master_resume.pdf` on your local computer (this path is gitignored). Run `python agent.py tailor 1` to associate the unchanged file with job 1 and log its SHA-256 hash; this does not create a new resume or upload it to an employer. The browser helper still does not automatically upload the file or submit applications. Earlier instructions about LaTeX-generated PDFs are superseded by this section. Match scores remain heuristic and do not establish a 70% ATS score.
+
+## Public ATS job discovery (new)
+
+The agent can now import **public job feeds** from Greenhouse and Lever, without logging in or submitting applications. You must provide a verified official board identifier for each company; the 300-company CSV is a research list, not a verified mapping of ATS boards.
+
+```bash
+python agent.py init
+python agent.py discover --provider greenhouse --board COMPANY_BOARD_TOKEN --company "Company Name" --market Singapore
+# OR
+python agent.py discover --provider lever --board COMPANY_BOARD_TOKEN --company "Company Name" --market Japan
+python agent.py rank
+python agent.py show 6
+```
+
+Replace `COMPANY_BOARD_TOKEN` with the employer's actual Greenhouse/Lever board token after checking the employer's careers page. Discovery only imports titles containing engineering/AI/data/intern keywords and matching the chosen market's listed location. Unmatched remote and unlabelled locations are skipped, and imported jobs remain **unverified for visa, language, timing and experience eligibility**. Run `python -m unittest discover -s tests` only if your unittest installation supports that shorthand; the portable test command is:
+
+```bash
+python -m unittest discover -s tests -p "test_*.py"
+```
+
+Use `data/master_resume.pdf` unchanged; `python agent.py tailor ID` merely associates that file with the job. The browser helper does not submit applications.
