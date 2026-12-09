@@ -106,7 +106,7 @@ python agent.py rank
 python agent.py show 6
 ```
 
-Replace `COMPANY_BOARD_TOKEN` with the employer's actual Greenhouse/Lever board token after checking the employer's careers page. Discovery only imports titles containing engineering/AI/data/intern keywords and matching the chosen market's listed location. Unmatched remote and unlabelled locations are skipped, and imported jobs remain **unverified for visa, language, timing and experience eligibility**. Run `python -m unittest discover -s tests` only if your unittest installation supports that shorthand; the portable test command is:
+Replace `COMPANY_BOARD_TOKEN` with the employer's actual Greenhouse/Lever board token after checking the employer's careers page. Discovery only imports titles containing engineering/AI/data/intern keywords and matching the chosen market's listed location. Unmatched remote and unlabelled locations are skipped, and imported jobs remain **unverified for visa, language, timing and experience eligibility**. Run the tests with:
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py"
