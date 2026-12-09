@@ -191,7 +191,13 @@ def browser(job_id, attach_resume=False, interactive_mode=False):
         page=context.new_page();page.goto(url,wait_until='domcontentloaded',timeout=45000)
         from apply_navigation import advance_to_application, advance_to_registration
         page=advance_to_application(page,context)
-        page=advance_to_registration(page,context)
+        if page is not None and not page.is_closed():
+            page=advance_to_registration(page,context)
+        if page is None or page.is_closed():
+            live_pages=[tab for tab in context.pages if not tab.is_closed()]
+            page=live_pages[-1] if live_pages else None
+        if page is None:
+            raise RuntimeError('Apply navigation left no live browser tab; reopen the job page and inspect the browser tabs.')
         for label,value in answers.items():
             if not isinstance(value,str) or not value.strip():continue
             try:
