@@ -4,6 +4,11 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT=Path(__file__).resolve().parent
+try:
+    from dotenv import load_dotenv
+    load_dotenv(ROOT / '.env', override=False)
+except ImportError:
+    pass
 DB=ROOT/'data'/'applications.sqlite3'
 STATES=('DISCOVERED','REVIEW','APPROVED','SUBMITTED','REJECTED','BLOCKED','CLOSED')
 
