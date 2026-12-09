@@ -39,6 +39,40 @@ def add(company,market,title,url,description='',eligibility='Unverified'):
         print('Job ID:',row['id'])
 
 
+
+def discover(provider, board, company, market, limit=100):
+    """Import relevant, location-matched public postings for human review."""
+    from job_discovery import collect, matches_market, relevant_title
+    if limit < 1 or limit > 500:
+        raise ValueError('Limit must be between 1 and 500')
+    jobs = collect(provider, board)
+    inserted = 0
+    skipped = 0
+    with conn() as c:
+        for job in jobs:
+            if inserted >= limit:
+                break
+            if not relevant_title(job['title']) or not matches_market(job['location'], market):
+                skipped += 1
+                continue
+            url = job['url']
+            parsed = urlparse(url)
+            if parsed.scheme != 'https' or not parsed.hostname:
+                skipped += 1
+                continue
+            existing = c.execute('SELECT id FROM jobs WHERE url=?', (url,)).fetchone()
+            if existing:
+                skipped += 1
+                continue
+            c.execute('INSERT INTO jobs(company,market,title,url,requisition,description,eligibility,notes) VALUES (?,?,?,?,?,?,?,?)',
+                (company,market,job['title'],url,job['requisition'],job['description'],
+                 'Not verified: check work authorisation, graduation date, experience and language',
+                 'Discovered from public ' + provider + ' board ' + board + '; location: ' + job['location']))
+            inserted += 1
+    print(f'Imported {inserted} jobs for {company} ({market}); skipped {skipped} unmatched or duplicate postings.')
+    print('These are leads, not confirmed eligible jobs. Review each vacancy before applying.')
+
+
 def score(job):
     text=(job['title']+' '+(job['description'] or '')).lower()
     terms={'machine learning':15,'research engineer':14,'software engineer':13,'backend':14,'java':10,'spring':10,'kafka':12,'kubernetes':10,'python':10,'deep learning':12,'scientific':12,'data scientist':10,'intern':6,'computer vision':10,'pytorch':10}
@@ -149,6 +183,12 @@ def main():
     sub=a.add_subparsers(dest='cmd',required=True)
     for name in ('init','rank','export'):sub.add_parser(name)
     p=sub.add_parser('add');p.add_argument('--company',required=True);p.add_argument('--market',required=True);p.add_argument('--title',required=True);p.add_argument('--url',required=True);p.add_argument('--description',default='');p.add_argument('--eligibility',default='Unverified')
+    p=sub.add_parser('discover')
+    p.add_argument('--provider',required=True,choices=('greenhouse','lever'))
+    p.add_argument('--board',required=True,help='Official public ATS board identifier')
+    p.add_argument('--company',required=True)
+    p.add_argument('--market',required=True)
+    p.add_argument('--limit',type=int,default=100)
     for name in ('show','tailor','browser'):
         p=sub.add_parser(name);p.add_argument('id',type=int)
     p=sub.add_parser('status');p.add_argument('id',type=int);p.add_argument('state',choices=STATES);p.add_argument('--evidence',default='')
@@ -157,6 +197,7 @@ def main():
         if args.cmd=='init':init()
         elif args.cmd=='add':add(args.company,args.market,args.title,args.url,args.description,args.eligibility)
         elif args.cmd=='rank':rank()
+        elif args.cmd=='discover':discover(args.provider,args.board,args.company,args.market,args.limit)
         elif args.cmd=='show':show(args.id)
         elif args.cmd=='tailor':tailor(args.id)
         elif args.cmd=='browser':browser(args.id)
