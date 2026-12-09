@@ -113,6 +113,10 @@ def transition(job_id,new,detail=''):
         allowed={'DISCOVERED':{'REVIEW','BLOCKED','CLOSED'},'REVIEW':{'APPROVED','REJECTED','BLOCKED'},'APPROVED':{'REVIEW','SUBMITTED','BLOCKED'},'SUBMITTED':set(),'REJECTED':{'REVIEW'},'BLOCKED':{'REVIEW'},'CLOSED':{'REVIEW'}}
         if new not in allowed[j['status']]:raise ValueError(f"Not allowed: {j['status']} -> {new}")
         if new=='APPROVED':
+            from eligibility import assess
+            screening = assess(j)
+            if screening['status'] == 'BLOCKED':
+                raise ValueError('Cannot approve a likely ineligible role: ' + '; '.join(screening['reasons']))
             token=input(f'Type APPROVE {job_id} to authorise review completion (NOT submission): ')
             if token!=f'APPROVE {job_id}':raise ValueError('Approval not given')
         if new=='SUBMITTED':
