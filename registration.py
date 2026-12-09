@@ -1,8 +1,6 @@
-"""Automate routine A*STAR account-registration fields with explicit consent gates."""
-import getpass
+"""Automate routine A*STAR registration fields with strict matching and consent gates."""
 import secrets
 import string
-from pathlib import Path
 
 SERVICE = "international-job-agent"
 DEFAULT_EMAIL = "simronbhuyan@u.nus.edu"
@@ -12,12 +10,7 @@ DEFAULT_LAST = "Bhuyan"
 def generate_password(length=16):
     if not 8 <= length <= 18:
         raise ValueError("Password length must be 8–18 characters.")
-    groups = [
-        string.ascii_uppercase,
-        string.ascii_lowercase,
-        string.digits,
-        "!@#$%&*?-_",
-    ]
+    groups = [string.ascii_uppercase, string.ascii_lowercase, string.digits, "!@#$%&*?-_"]
     chars = [secrets.choice(group) for group in groups]
     alphabet = "".join(groups)
     chars.extend(secrets.choice(alphabet) for _ in range(length - len(chars)))
@@ -25,103 +18,194 @@ def generate_password(length=16):
     return "".join(chars)
 
 def store_password(username, password):
-    """Store generated credential in OS keychain; never write it to project files."""
+    """Store generated credential in macOS Keychain via keyring, never project files."""
     try:
         import keyring
     except ImportError as exc:
         raise RuntimeError("Install keyring with: python -m pip install keyring") from exc
     keyring.set_password(SERVICE, username, password)
 
-def _find_field(page, label):
-    """Find one visible, exactly labelled field; avoid fuzzy duplicate matches."""
+def _visible_frames(page):
     try:
-        loc = page.get_by_label(label, exact=True)
-        if loc.count() == 1 and loc.first.is_visible():
-            return loc.first
+        return [frame for frame in page.frames if not frame.is_detached()]
     except Exception:
-        pass
-    escaped = label.replace('"', '\\"')
-    for selector in (f'input[aria-label="{escaped}"]', f'input[placeholder="{escaped}"]'):
-        try:
-            loc = page.locator(selector)
-            if loc.count() == 1 and loc.first.is_visible():
-                return loc.first
-        except Exception:
-            continue
-    return None
+        return []
 
-def _fill(page, labels, value, input_type=None):
-    for label in labels:
-        loc = _find_field(page, label)
-        if loc is None:
-            continue
-        if input_type:
-            actual = (loc.get_attribute("type") or "").lower()
-            if actual != input_type:
+def _field_metadata(frame):
+    """Collect visible text/email inputs and metadata without reading field values."""
+    found = []
+    loc = frame.locator("input, textarea")
+    for index in range(min(loc.count(), 120)):
+        element = loc.nth(index)
+        try:
+            if not element.is_visible():
                 continue
-        loc.fill(value, timeout=5000)
-        return True
-    return False
-
-def _select_country(page, country):
-    labels = ["Country/Region of Residence", "Country / Region of Residence", "Country"]
-    for label in labels:
-        try:
-            select = page.get_by_label(label, exact=False)
-            if select.count() == 1 and select.first.is_visible():
-                select.first.select_option(label=country, timeout=5000)
-                return True
+            meta = element.evaluate("""el => {
+                const labels = el.labels ? Array.from(el.labels).map(x => x.innerText || x.textContent || '') : [];
+                const parentLabel = el.closest('label');
+                if (parentLabel) labels.push(parentLabel.innerText || parentLabel.textContent || '');
+                return {
+                    type: (el.getAttribute('type') || '').toLowerCase(),
+                    name: el.getAttribute('name') || '',
+                    id: el.getAttribute('id') || '',
+                    placeholder: el.getAttribute('placeholder') || '',
+                    aria: el.getAttribute('aria-label') || '',
+                    autocomplete: el.getAttribute('autocomplete') || '',
+                    labels: labels.join(' '),
+                    disabled: !!el.disabled || el.getAttribute('aria-disabled') === 'true'
+                };
+            }""")
+            if not meta.get("disabled") and meta.get("type") not in (
+                "hidden", "password", "checkbox", "radio", "file", "submit", "button"
+            ):
+                found.append({"element": element, "meta": meta, "frame": frame, "index": index})
         except Exception:
-            pass
-    return False
+            continue
+    return found
+
+def _norm(meta):
+    return " ".join(str(meta.get(key, "")) for key in (
+        "name", "id", "placeholder", "aria", "autocomplete", "labels"
+    )).lower()
+
+def _score_field(item, kind):
+    """Score one field's non-sensitive metadata against a known registration field."""
+    meta = item["meta"]
+    text = _norm(meta)
+    if kind == "email":
+        if any(term in text for term in ("confirm", "retype", "repeat", "verify")):
+            return 0
+        score = 0
+        if "email" in text:
+            score += 8
+        if meta.get("type") == "email":
+            score += 5
+        if "username" in text:
+            score += 2
+        return score
+    if kind == "email_confirm":
+        score = 0
+        if any(term in text for term in ("confirm", "retype", "repeat", "verify")):
+            score += 8
+        if "email" in text:
+            score += 5
+        return score
+    if kind == "first":
+        if any(term in text for term in ("first name", "firstname", "given name", "givenname")):
+            return 12
+        if "first" in text and "name" in text:
+            return 10
+        return 0
+    if kind == "last":
+        if any(term in text for term in ("last name", "lastname", "family name", "familyname", "surname")):
+            return 12
+        if "last" in text and "name" in text:
+            return 10
+        return 0
+    return 0
+
+def _unique_best(fields, kind):
+    """Return a unique highest-scoring field; ties are deliberately not guessed."""
+    scored = [(item, _score_field(item, kind)) for item in fields]
+    scored = [(item, score) for item, score in scored if score > 0]
+    if not scored:
+        return None
+    scored.sort(key=lambda pair: pair[1], reverse=True)
+    if len(scored) > 1 and scored[0][1] == scored[1][1]:
+        return None
+    return scored[0][0]
+
+def scan_registration_fields(page):
+    """Print visible field metadata only; never print current values."""
+    rows = []
+    for frame_number, frame in enumerate(_visible_frames(page)):
+        for item in _field_metadata(frame):
+            meta = item["meta"]
+            rows.append(item)
+            print(
+                f"frame={frame_number} input[{item['index']}] type={meta.get('type')} "
+                f"name={meta.get('name','')[:70]} id={meta.get('id','')[:70]} "
+                f"placeholder={meta.get('placeholder','')[:70]} aria={meta.get('aria','')[:70]} "
+                f"label={meta.get('labels','')[:100]}"
+            )
+    return rows
 
 def prepare_registration(page, username=DEFAULT_EMAIL, first=DEFAULT_FIRST, last=DEFAULT_LAST):
-    """Fill email/name/password; ask the user for residence; keep password in OS keychain."""
-    if not page.locator("input[type=password]").count():
-        print("No password fields detected. Navigate to the A*STAR registration form first.")
+    """Fill high-confidence email/name/password fields and store password in Keychain."""
+    fields = []
+    password_fields = []
+    for frame in _visible_frames(page):
+        fields.extend(_field_metadata(frame))
+        passwords = frame.locator('input[type="password"]')
+        for index in range(passwords.count()):
+            element = passwords.nth(index)
+            try:
+                if element.is_visible():
+                    password_fields.append(element)
+            except Exception:
+                continue
+    if len(password_fields) < 2:
+        print("Expected visible password and retype-password fields; stopping for manual review.")
         return False
-    pwd_fields = page.locator('input[type="password"]')
-    if pwd_fields.count() < 2:
-        print("Expected password and retype-password fields; stopping for manual review.")
-        return False
-    password = generate_password()
-    filled = {
-        "Email Address": _fill(page, ["Email Address", "Email"], username),
-        "Retype Email Address": _fill(page, ["Retype Email Address", "Confirm Email Address"], username),
-        "First Name": _fill(page, ["First Name", "Given Name"], first),
-        "Last Name": _fill(page, ["Last Name", "Surname", "Family Name"], last),
+
+    primary_email = _unique_best(fields, "email")
+    confirm_email = _unique_best(fields, "email_confirm")
+    if confirm_email is None and primary_email is not None:
+        candidates = [item for item in fields if _score_field(item, "email") > 0]
+        if len(candidates) == 2:
+            confirm_email = next((item for item in candidates if item is not primary_email), None)
+
+    field_map = {
+        "Email Address": (primary_email, username),
+        "Retype Email Address": (confirm_email, username),
+        "First Name": (_unique_best(fields, "first"), first),
+        "Last Name": (_unique_best(fields, "last"), last),
     }
+    filled = {}
+    for label, (item, value) in field_map.items():
+        try:
+            if item is None:
+                filled[label] = False
+            else:
+                item["element"].fill(value, timeout=5000)
+                filled[label] = True
+        except Exception:
+            filled[label] = False
+
+    password = generate_password()
     try:
-        pwd_fields.nth(0).fill(password, timeout=5000)
-        pwd_fields.nth(1).fill(password, timeout=5000)
+        password_fields[0].fill(password, timeout=5000)
+        password_fields[1].fill(password, timeout=5000)
         store_password(username, password)
     except Exception as exc:
-        print("Password could not be stored securely. No registration action taken:", type(exc).__name__)
+        print("Password could not be filled/stored securely; no registration action taken:", type(exc).__name__)
         return False
     finally:
         del password
-    for label, ok in filled.items():
-        print(("Filled: " if ok else "Needs manual review: ") + label)
-    print("Generated password stored in your operating-system keychain under service:", SERVICE)
+
+    for label, success in filled.items():
+        print(("Filled: " if success else "Needs manual review: ") + label)
+    if not all(filled.values()):
+        print("Some fields were not confidently matched. Use Scan current page; no uncertain field was guessed.")
+    print("Generated password stored in macOS Keychain under service:", SERVICE)
     print("Choose Country/Region of Residence manually; citizenship and residence are not interchangeable.")
     return True
 
 def click_register_after_consent(page):
-    """User confirms legal terms in terminal; then click a unique Register button."""
+    """Click Register only after user's typed consent and a personally checked Terms box."""
     print("Review the website's Terms of Use and privacy notice in the browser.")
     consent = input("If you personally agree to the Terms of Use, type I AGREE: ").strip()
     if consent != "I AGREE":
         print("Consent not given; Register was not clicked.")
         return False
-    # Do not toggle checkboxes on the user's behalf; the user must tick the terms box.
     checkbox_checked = False
-    for frame in page.frames:
+    for frame in _visible_frames(page):
         try:
             labels = frame.locator("label")
-            for i in range(min(labels.count(), 80)):
-                text = (labels.nth(i).inner_text(timeout=500) or "").lower()
+            for index in range(min(labels.count(), 100)):
+                label = labels.nth(index)
+                text = (label.inner_text(timeout=500) or "").lower()
                 if "terms of use" in text or ("terms" in text and "agree" in text):
-                    label = labels.nth(i)
                     control = label.locator('input[type="checkbox"]')
                     if control.count() == 1 and control.is_checked():
                         checkbox_checked = True
@@ -136,10 +220,14 @@ def click_register_after_consent(page):
     if not checkbox_checked:
         print("Please tick the Terms of Use checkbox yourself after reviewing it. Register not clicked.")
         return False
-    buttons = page.get_by_role("button", name="Register", exact=True)
-    if buttons.count() != 1 or not buttons.first.is_visible():
+    buttons = []
+    for frame in _visible_frames(page):
+        loc = frame.get_by_role("button", name="Register", exact=True)
+        if loc.count() == 1 and loc.first.is_visible():
+            buttons.append(loc.first)
+    if len(buttons) != 1:
         print("Could not identify one unique Register button; no click performed.")
         return False
-    buttons.first.click(timeout=5000)
+    buttons[0].click(timeout=5000)
     print("Register clicked after your explicit agreement. Check the page response.")
     return True
