@@ -242,3 +242,14 @@ To enable:
 4. Run: `python agent.py browser JOB_ID --interactive`.
 
 Default model: `gemini-3.8-flash`; override with `export GEMINI_MODEL="MODEL_ID"` if Google changes availability. Google currently lists a free tier for Gemini API models including Gemini 3.8 Flash, with limits; requests in the free tier may be used to improve Google products. Do not send personal details or sensitive page content. This integration deliberately sends only minimal button metadata. See Google's [current pricing and free-tier terms](https://ai.google.dev/gemini-api/docs/pricing) and [Computer Use guidance](https://ai.google.dev/gemini-api/docs/generate-content/computer-use). This is an LLM-assisted DOM choice, not a general visual computer-use agent.
+
+### Gemini 503 handling and `.env` loading
+
+The agent loads `GEMINI_API_KEY` and `GEMINI_MODEL` from the project-root `.env` automatically through `python-dotenv`; `.env` is gitignored. After a `503 UNAVAILABLE` capacity response, account navigation retries the primary model once with a short backoff and then tries `gemini-3.5-flash-lite`. It does not retry or switch models for authentication, invalid-request, or quota (`429`) errors. `gemini-3.5-flash-lite` is listed by Google's current model lifecycle documentation; model and free-tier availability remain project/region/quota dependent.
+
+Example `.env`:
+
+```dotenv
+GEMINI_API_KEY=your_new_key_here
+GEMINI_MODEL=gemini-3.8-flash
+```
