@@ -229,3 +229,16 @@ The country/region of residence is deliberately left for the user to choose; cou
 The Apply-navigation helper now queries anchors, buttons and role-buttons with one combined selector (so the same DOM control is not counted once per selector), normalises labels, deduplicates copies that point to the same destination, and scores the primary "Apply Now" CTA above generic Apply controls. If distinct destinations remain equally plausible, it refuses to guess and prints their labels/URLs. This needs a fresh live test on A*STAR.
 
 The `.browser_profile/` directory preserves the local Chromium session and is gitignored. The generated registration password is held in macOS Keychain using `keyring`. The agent must not tick Terms/marketing boxes itself; it can click Register only after the user has independently ticked Terms and types `I AGREE` in the terminal.
+
+## Optional Gemini-assisted navigation
+
+The browser uses deterministic Playwright selectors first. If it cannot identify a unique Create Account link after Apply Now opens the sign-in route, it can optionally ask Gemini to choose from a bounded list of visible interactive controls. It sends only each visible control's label, role and URL origin/path; it does not send form values, passwords, resume contents, mailbox content, or the full page text. The model can only recommend a candidate index. Local code rechecks the live label against a strict allowlist (`Create account`, `Register`, `Sign up`, `New user`) before clicking. It cannot choose Submit, Apply, Accept, Terms or login controls. If there is no clear choice, the browser pauses rather than guessing.
+
+To enable:
+
+1. Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey).
+2. Set it in your local terminal: `export GEMINI_API_KEY="YOUR_KEY"` (do not commit it or paste it into chat).
+3. Install updated dependencies: `python -m pip install -r requirements.txt`.
+4. Run: `python agent.py browser JOB_ID --interactive`.
+
+Default model: `gemini-3.8-flash`; override with `export GEMINI_MODEL="MODEL_ID"` if Google changes availability. Google currently lists a free tier for Gemini API models including Gemini 3.8 Flash, with limits; requests in the free tier may be used to improve Google products. Do not send personal details or sensitive page content. This integration deliberately sends only minimal button metadata. See Google's [current pricing and free-tier terms](https://ai.google.dev/gemini-api/docs/pricing) and [Computer Use guidance](https://ai.google.dev/gemini-api/docs/generate-content/computer-use). This is an LLM-assisted DOM choice, not a general visual computer-use agent.
