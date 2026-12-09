@@ -56,9 +56,10 @@ def build_candidates(page, limit=100):
     return candidates
 
 def _is_capacity_error(exc):
+    status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
     message = str(exc).lower()
     return (
-        "503" in message or "unavailable" in message or
+        status == 503 or "503" in message or "unavailable" in message or
         "temporarily overloaded" in message or "high demand" in message
     )
 
@@ -110,6 +111,7 @@ def gemini_choose_account_candidate(candidates, model=None):
                 data = json.loads(response.text or "{}")
                 index = data.get("index", -1)
                 if not isinstance(index, int) or index < 0 or index >= len(candidates):
+                    print(f"{model_name} did not identify a clear account-creation control (index={index!r}).")
                     return None
                 label = candidates[index]["label"]
                 if DENY.search(label) or not SAFE_CREATE.search(label):
