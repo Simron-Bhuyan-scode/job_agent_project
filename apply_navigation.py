@@ -136,7 +136,7 @@ def advance_to_registration(page, context):
             suggestion = choose_account_candidate(page, page_candidates)
             if suggestion:
                 frame = page.frames[suggestion["frame_index"]]
-                elements = frame.locator("a, button, [role='button'], [role='link'], [tabindex]")
+                elements = frame.locator("a, button, [role='button'], [role='link'], [tabindex], [onclick]")
                 element = elements.nth(suggestion["element_index"])
                 # Re-check current label immediately before action; no model-provided selector is trusted.
                 live_label = (element.get_attribute("aria-label") or
