@@ -176,3 +176,34 @@ The browser flow now has an optional local Outlook lookup. This is separate from
 The helper checks messages received after the application browser flow started, addressed to the configured email, from allowlisted sender domains, and with exactly one HTTPS verification-like link on an allowlisted link domain. It opens only that unique matching link. It does not read unrelated messages, click arbitrary links, handle CAPTCHA/MFA challenges, submit applications, accept terms, or register accounts. If sender/link domains differ from the configured list, the helper stops and asks for manual review. Do not add a domain to the allowlist until you have independently verified it against official employer documentation.
 
 NUS tenant policy may require administrator consent or block custom application registrations. The ChatGPT Outlook connection does not share its token with this local Python process. The local Graph integration has not been live-tested against the A*STAR ATS; verify locally with the automated unit tests and complete registration manually where the site requires a challenge.
+
+## Automatic A*STAR account registration (experimental)
+
+This update changes the Playwright browser profile to a persistent local profile at `.browser_profile/`, so the employer session and any Outlook Web sign-in can persist between runs on this Mac. This directory is gitignored and should remain local.
+
+Install the new OS-keychain dependency after switching branches:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Launch the application flow:
+
+```bash
+python agent.py browser JOB_ID --interactive
+```
+
+The agent attempts to click one unambiguous Apply/Apply Now control. In the interactive menu:
+- Choose **2** to fill the A*STAR email/name fields, generate a compliant 16-character password, and store it in the macOS Keychain through Python `keyring`. The password is not printed or written to project files.
+- Select **Country/Region of Residence** yourself. Residence is not inferred from citizenship.
+- Sign in to Outlook Web once through menu option **5** if you want that browser profile to retain your Outlook session.
+- Review the A*STAR Terms of Use and privacy notice. Tick the Terms checkbox yourself. Choose **8** and type `I AGREE` only if you actually consent; the program then clicks a unique Register button.
+- Use menu option **3** on the application upload page to attach the unchanged `data/master_resume.pdf`.
+
+The script does not accept terms or marketing preferences automatically, bypass MFA/CAPTCHA, or click the final job-application Submit button. Account creation is performed only after explicit typed consent and a detected checked Terms box. The password is stored in the OS keychain; the first keychain write may trigger a macOS permission prompt.
+
+### Outlook integration boundary
+
+ChatGPT's connected Outlook mailbox is not an authentication token that local Python can reuse. This app can open Outlook Web in its persistent Playwright profile; you may need to sign in once and complete MFA in that browser. Automatic Outlook Web message search and verification-link extraction are not yet validated against the live NUS Outlook UI or A*STAR sender. The separate Microsoft Graph module requires an Entra client ID and is not required for the interactive browser flow. Until browser-based email parsing is tested against the actual message, do not assume email verification is automatic.
+
+This registration automation is an experimental form helper and has not been live-tested against the current A*STAR registration portal. Some form controls or CAPTCHA/verification steps may require manual completion.
