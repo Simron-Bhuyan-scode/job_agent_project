@@ -223,3 +223,9 @@ The interactive registration menu is now:
 8. Click Register only after the user has ticked the Terms checkbox and types `I AGREE`.
 
 The country/region of residence is deliberately left for the user to choose; country of citizenship is not a safe substitute. Marketing preferences remain untouched.
+
+## Apply CTA detection fix
+
+The Apply-navigation helper now queries anchors, buttons and role-buttons with one combined selector (so the same DOM control is not counted once per selector), normalises labels, deduplicates copies that point to the same destination, and scores the primary "Apply Now" CTA above generic Apply controls. If distinct destinations remain equally plausible, it refuses to guess and prints their labels/URLs. This needs a fresh live test on A*STAR.
+
+The `.browser_profile/` directory preserves the local Chromium session and is gitignored. The generated registration password is held in macOS Keychain using `keyring`. The agent must not tick Terms/marketing boxes itself; it can click Register only after the user has independently ticked Terms and types `I AGREE` in the terminal.
