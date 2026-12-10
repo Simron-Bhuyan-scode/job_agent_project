@@ -84,5 +84,17 @@ class RegistrationTests(unittest.TestCase):
         for key in ("citizenship", "passportCountry", "countryOfBirth"):
             self.assertEqual(_residence_field_score({"name":key,"id":key}), 0)
 
+
+    def test_residence_match_normalises_camel_case_and_separators(self):
+        from registration import _residence_field_score
+        for name in ("countryOfResidence", "country_of_residence", "country-of-residence"):
+            self.assertGreaterEqual(_residence_field_score({"name": name}), 8)
+        for name in ("countryOfBirth", "country_of_birth", "passportCountry"):
+            self.assertEqual(_residence_field_score({"name": name}), 0)
+
+    def test_bare_country_dropdown_is_not_assumed_to_be_residence(self):
+        from registration import _residence_field_score
+        self.assertEqual(_residence_field_score({"name": "country", "id": "country"}), 0)
+
 if __name__ == "__main__":
     unittest.main()
