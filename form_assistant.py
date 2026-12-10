@@ -113,7 +113,7 @@ def interactive(page, root, started_at=None):
                     print("Current browser tab:", page.url)
             except Exception:
                 page = None
-        print("\n1 Scan current page | 2 Autofill registration + generate/save password | 3 Attach original PDF | 4 Fill saved routine answers | 5 Open Outlook tab | 6 Retrieve verification link (Graph setup) | 7 Exit | 8 Register after you accept Terms")
+        print("\n1 Scan current page | 2 Autofill registration + generate/save password | 3 Attach original PDF | 4 Fill saved routine answers | 5 Open Outlook tab | 6 Retrieve verification link (Graph setup) | 7 Exit | 8 Register after you accept Terms | 9 Prepare A*STAR job application")
         choice = input("Choice: ").strip()
         if choice == "1":
             scan(page)
@@ -173,5 +173,8 @@ def interactive(page, root, started_at=None):
                 print("No live browser tab is available.")
                 continue
             click_register_after_consent(page)
+        elif choice == "9":
+            from astar_application import prepare_application
+            prepare_application(page, root, answers)
         else:
             print("Choose 1–8. Register is clicked only after your typed consent and a checked Terms of Use box.")
