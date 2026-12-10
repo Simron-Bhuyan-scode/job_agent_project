@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import MagicMock
 from astar_application import (
     _matches_label, QUALIFICATIONS, DELL_EXPERIENCE,
-    RESEARCH_AREA, prepare_application
+    RESEARCH_AREA, prepare_application, _application_form_ready
 )
 
 class AStarApplicationTests(unittest.TestCase):
@@ -37,6 +37,13 @@ class AStarApplicationTests(unittest.TestCase):
         page = MagicMock()
         page.is_closed.return_value = True
         self.assertFalse(prepare_application(page, None))
+
+
+    def test_portalcareer_landing_is_not_treated_as_application_form(self):
+        page = MagicMock()
+        page.is_closed.return_value = False
+        page.url = "https://career44.sapsf.com/portalcareer?company=ASTARPRD"
+        self.assertFalse(_application_form_ready(page))
 
 if __name__ == "__main__":
     unittest.main()
