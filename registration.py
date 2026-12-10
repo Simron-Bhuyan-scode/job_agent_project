@@ -158,20 +158,35 @@ def scan_registration_fields(page):
 
 def prepare_registration(page, username=DEFAULT_EMAIL, first=DEFAULT_FIRST, last=DEFAULT_LAST):
     """Fill high-confidence email/name/password fields and store password in Keychain."""
+    frames = _visible_frames(page)
+    if not frames:
+        print("The registration page is no longer available. Reopen the A*STAR registration form and retry.")
+        return False
+
     fields = []
     password_fields = []
-    for frame in _visible_frames(page):
+    for frame in frames:
         fields.extend(_field_metadata(frame))
-        passwords = frame.locator('input[type="password"]')
-        for index in range(passwords.count()):
-            element = passwords.nth(index)
+        try:
+            if frame.is_detached() or not _page_is_open(page):
+                continue
+            passwords = frame.locator('input[type="password"]')
+            password_count = min(passwords.count(), 10)
+        except Exception:
+            continue
+        for index in range(password_count):
             try:
+                element = passwords.nth(index)
                 if element.is_visible():
                     password_fields.append(element)
             except Exception:
                 continue
+
+    if not _page_is_open(page):
+        print("The registration page closed during inspection. Reopen it and retry; no values were submitted.")
+        return False
     if len(password_fields) < 2:
-        print("Expected visible password and retype-password fields; stopping for manual review.")
+        print("Expected two visible password fields but could not safely inspect them. Keep the registration page open and retry.")
         return False
 
     primary_email = _unique_best(fields, "email")
@@ -190,13 +205,17 @@ def prepare_registration(page, username=DEFAULT_EMAIL, first=DEFAULT_FIRST, last
     filled = {}
     for label, (item, value) in field_map.items():
         try:
-            if item is None:
+            if item is None or not _page_is_open(page):
                 filled[label] = False
             else:
                 item["element"].fill(value, timeout=5000)
                 filled[label] = True
         except Exception:
             filled[label] = False
+
+    if not _page_is_open(page):
+        print("The registration tab closed while filling identity fields. No registration action taken.")
+        return False
 
     password = generate_password()
     try:
