@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from registration import generate_password, _score_field, _unique_best, _field_metadata, _visible_frames, prepare_registration
+from registration import generate_password, _score_field, _unique_best, _field_metadata, _visible_frames, prepare_registration, _residence_field_score, DEFAULT_RESIDENCE_COUNTRY
 
 class RegistrationTests(unittest.TestCase):
     def test_password_meets_screenshot_constraints(self):
@@ -65,6 +65,24 @@ class RegistrationTests(unittest.TestCase):
         page = MagicMock()
         page.is_closed.return_value = True
         self.assertFalse(prepare_registration(page))
+
+
+    def test_singapore_is_default_residence_country(self):
+        self.assertEqual(DEFAULT_RESIDENCE_COUNTRY, "Singapore")
+
+    def test_residence_match_requires_residence_context(self):
+        self.assertGreaterEqual(_residence_field_score({
+            "name":"countryOfResidence", "id":"countryOfResidence",
+            "placeholder":"Country/Region of Residence", "labels":"", "aria":""
+        }), 8)
+        self.assertEqual(_residence_field_score({
+            "name":"nationality", "id":"nationality",
+            "placeholder":"Country", "labels":"Nationality", "aria":""
+        }), 0)
+
+    def test_current_country_does_not_match_citizenship_or_birth_country(self):
+        for key in ("citizenship", "passportCountry", "countryOfBirth"):
+            self.assertEqual(_residence_field_score({"name":key,"id":key}), 0)
 
 if __name__ == "__main__":
     unittest.main()
