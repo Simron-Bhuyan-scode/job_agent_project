@@ -25,19 +25,44 @@ def store_password(username, password):
         raise RuntimeError("Install keyring with: python -m pip install keyring") from exc
     keyring.set_password(SERVICE, username, password)
 
-def _visible_frames(page):
+def _page_is_open(page):
     try:
-        return [frame for frame in page.frames if not frame.is_detached()]
+        return page is not None and not page.is_closed()
+    except Exception:
+        return False
+
+def _visible_frames(page):
+    """Return attached frames while tolerating pages closing during inspection."""
+    if not _page_is_open(page):
+        return []
+    try:
+        frames = list(page.frames)
     except Exception:
         return []
+    result = []
+    for frame in frames:
+        try:
+            if not frame.is_detached():
+                result.append(frame)
+        except Exception:
+            continue
+    return result
 
 def _field_metadata(frame):
-    """Collect visible text/email inputs and metadata without reading field values."""
+    """Collect visible input metadata; a frame may disappear at any Playwright call."""
     found = []
-    loc = frame.locator("input, textarea")
-    for index in range(min(loc.count(), 120)):
-        element = loc.nth(index)
+    try:
+        if frame.is_detached():
+            return found
+        loc = frame.locator("input, textarea")
+        count = min(loc.count(), 120)
+    except Exception:
+        return found
+    for index in range(count):
         try:
+            if frame.is_detached():
+                break
+            element = loc.nth(index)
             if not element.is_visible():
                 continue
             meta = element.evaluate("""el => {
@@ -60,6 +85,7 @@ def _field_metadata(frame):
             ):
                 found.append({"element": element, "meta": meta, "frame": frame, "index": index})
         except Exception:
+            # SAP can refresh a form/iframe between count(), nth(), and evaluate().
             continue
     return found
 
