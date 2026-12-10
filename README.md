@@ -289,3 +289,18 @@ The registration helper now defaults the A*STAR **Country/Region of Residence** 
 ### Account creation and legal consent
 
 The agent can fill the registration form and select residence automatically. It must not agree to A*STAR's Terms of Use or privacy notice for the user. After the user reads the terms and personally checks the Terms checkbox, option `8` plus typed `I AGREE` lets the agent click the unique Register button. It does not accept marketing preferences. Local Outlook verification is not currently automatic without an approved local Microsoft Graph app registration; the ChatGPT Outlook connection cannot be passed into local Playwright. Option `5` opens Outlook Web in the same persistent browser profile for the user to sign in; Graph mode requires `MSAL_CLIENT_ID` and the permitted delegated permissions.
+
+## A*STAR application form preparation (option 9)
+
+After logging in and reaching the A*STAR application form, use interactive menu option **9 Prepare A*STAR job application**. This helper prepares the form from the selected original resume facts and the user's stated coursework:
+
+- Fills exact uniquely identified fields for email, first/last name, preferred name, residence country (Singapore), citizenship (India), +65 contact code when its dropdown uniquely identifies Singapore/+65, and the Research Area text.
+- Fills the existing first NUS qualification row where exact labels are present: National University of Singapore, MSc in Artificial Intelligence for Science, country of study Singapore, Aug 2026–Dec 2027. It does not invent day-of-month values; date controls that only accept full dates remain for review.
+- Prints the second qualification (IIIT Bhubaneswar BTech Computer Engineering, Dec 2020–Jun 2024) and four Dell Technologies experience rows, with exact resume month/year dates and concise source-based summaries, for the repeating sections.
+- Reads `APPLICANT_PHONE` from local `.env` (or `Primary Contact Number` from ignored `data/form_answers.json`) to fill the phone number. Add `APPLICANT_PHONE=+6581616635` to your local ignored `.env` if you want the resume-listed number prefilled.
+- Leaves Full Name as per NRIC/Passport/FIN for exact ID matching; qualification level/branch/course type/honours dropdowns for your review; prior A*STAR employment question unanswered; and the legal declaration untouched.
+- Does not click Save, Apply, Submit, or any declaration/consent control. Review and save the form yourself.
+
+The helper uses exact field labels so `Country` is not confused with `Country of Study`. Ambiguous controls are skipped. It is experimental against A*STAR SAP SuccessFactors: run tests locally and inspect the populated form before relying on any value.
+
+Tests: `python -m unittest discover -s tests -p "test_*.py"`.
