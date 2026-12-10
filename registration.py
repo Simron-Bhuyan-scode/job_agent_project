@@ -144,18 +144,29 @@ def _unique_best(fields, kind):
 
 
 def _residence_field_score(meta):
-    """Only match residence fields; never confuse them with nationality/citizenship."""
-    text = _norm(meta)
-    if any(word in text for word in ("nationality", "citizenship", "passport", "country of birth")):
+    """Only match residence fields; normalise camelCase and reject citizenship/birth fields."""
+    import re
+    raw = " ".join(str(meta.get(key, "")) for key in (
+        "name", "id", "placeholder", "aria", "labels"
+    ))
+    # Split camelCase before lowercasing so countryOfBirth becomes "country of birth".
+    raw = re.sub(r"([a-z0-9])([A-Z])", r"\\1 \\2", raw)
+    text = re.sub(r"[_\\-]+", " ", raw).lower()
+    text = re.sub(r"\\s+", " ", text).strip()
+    if any(word in text for word in (
+        "nationality", "citizenship", "passport", "country of birth",
+        "place of birth", "birth country", "country born"
+    )):
         return 0
     score = 0
     if "country" in text:
         score += 3
-    if "residence" in text or "residing" in text or "current location" in text:
+    if any(term in text for term in ("residence", "residing", "resident", "current location")):
         score += 8
     if "region" in text:
         score += 2
-    return score
+    # A bare country/countryRegion dropdown is not enough to infer residence.
+    return score if score >= 8 else 0
 
 def select_residence_country(page, country=DEFAULT_RESIDENCE_COUNTRY):
     """Select Singapore only in an unambiguous Country/Region of Residence control."""
