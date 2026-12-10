@@ -281,3 +281,11 @@ The agent detects Playwright's `Opening in existing browser session` / profile-i
 ### SAP page closes during field inspection
 
 The registration field scanner now catches Playwright page/frame teardown between `locator.count()`, element lookup and metadata inspection. Detached or closed frames are skipped. If the top-level registration tab closes, autofill stops with an actionable message and does not proceed to password storage or registration. Reopen the A*STAR registration form and rerun option 2. The added tests cover a frame closing during count, a closed page, and a safe stop.
+
+### Singapore residence autofill
+
+The registration helper now defaults the A*STAR **Country/Region of Residence** field to `Singapore`, based on the user's stated current residence. It only selects Singapore when a unique visible native `<select>` has metadata matching a residence-country/region field and the dropdown has one exact Singapore option. It excludes labels/IDs containing nationality, citizenship, passport country, or country of birth. If SAP uses a custom or ambiguous control, it leaves it unchanged and reports that the user must select Singapore manually. The value is included in tests.
+
+### Account creation and legal consent
+
+The agent can fill the registration form and select residence automatically. It must not agree to A*STAR's Terms of Use or privacy notice for the user. After the user reads the terms and personally checks the Terms checkbox, option `8` plus typed `I AGREE` lets the agent click the unique Register button. It does not accept marketing preferences. Local Outlook verification is not currently automatic without an approved local Microsoft Graph app registration; the ChatGPT Outlook connection cannot be passed into local Playwright. Option `5` opens Outlook Web in the same persistent browser profile for the user to sign in; Graph mode requires `MSAL_CLIENT_ID` and the permitted delegated permissions.
