@@ -277,3 +277,7 @@ The A*STAR registration page was reached successfully. The previous live attempt
 ### Chromium profile already in use
 
 The agent detects Playwright's `Opening in existing browser session` / profile-in-use error and prints a focused recovery message. The persistent `.browser_profile/` directory holds the saved employer/Outlook browser session; do not delete it or its lock files. Close any existing **Google Chrome for Testing** window/process created by the job agent, then rerun the command. If a previous run crashed, inspect/quit only the leftover Playwright Chromium process; do not terminate the user's ordinary Chrome browser unless they intend to close it.
+
+### SAP page closes during field inspection
+
+The registration field scanner now catches Playwright page/frame teardown between `locator.count()`, element lookup and metadata inspection. Detached or closed frames are skipped. If the top-level registration tab closes, autofill stops with an actionable message and does not proceed to password storage or registration. Reopen the A*STAR registration form and rerun option 2. The added tests cover a frame closing during count, a closed page, and a safe stop.
