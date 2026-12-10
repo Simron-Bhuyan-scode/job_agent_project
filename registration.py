@@ -150,9 +150,9 @@ def _residence_field_score(meta):
         "name", "id", "placeholder", "aria", "labels"
     ))
     # Split camelCase before lowercasing so countryOfBirth becomes "country of birth".
-    raw = re.sub(r"([a-z0-9])([A-Z])", r"\\1 \\2", raw)
-    text = re.sub(r"[_\\-]+", " ", raw).lower()
-    text = re.sub(r"\\s+", " ", text).strip()
+    raw = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", raw)
+    text = re.sub(r"[_-]+", " ", raw).lower()
+    text = re.sub(r"\s+", " ", text).strip()
     if any(word in text for word in (
         "nationality", "citizenship", "passport", "country of birth",
         "place of birth", "birth country", "country born"
