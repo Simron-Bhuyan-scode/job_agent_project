@@ -95,17 +95,22 @@ def _frames(page):
 def _norm(value):
     return re.sub(r"\s+", " ", (value or "").replace("*", " ")).strip().casefold()
 
-def _field_label(element):
+def _field_metadata(element):
     return element.evaluate("""el => {
-      const labels = el.labels ? Array.from(el.labels).map(x => x.innerText || x.textContent || '') : [];
+      const labels = el.labels ? Array.from(el.labels).map(x => (x.innerText || x.textContent || '').trim()) : [];
       const wrap = el.closest('label');
-      if (wrap) labels.push(wrap.innerText || wrap.textContent || '');
-      return [el.getAttribute('aria-label') || '', el.getAttribute('placeholder') || '',
-              el.name || '', el.id || '', ...labels].join(' ');
+      if (wrap) labels.push((wrap.innerText || wrap.textContent || '').trim());
+      return {
+        labels,
+        aria: (el.getAttribute('aria-label') || '').trim(),
+        placeholder: (el.getAttribute('placeholder') || '').trim(),
+        name: (el.name || '').trim(),
+        id: (el.id || '').trim()
+      };
     }""")
 
 def _find_unique(page, label_variants, tags=("input", "textarea", "select")):
-    wanted = [_norm(x) for x in label_variants]
+    wanted = {_norm(x) for x in label_variants}
     matches = []
     for frame in _frames(page):
         for tag in tags:
@@ -119,21 +124,18 @@ def _find_unique(page, label_variants, tags=("input", "textarea", "select")):
                     element = locator.nth(i)
                     if not element.is_visible():
                         continue
-                    label = _norm(_field_label(element))
-                    # Match a specific label phrase within accessible/DOM metadata.
-                    if any(w and (w == label or w in label) for w in wanted):
+                    meta = _field_metadata(element)
+                    # Exact label/aria/placeholder match takes precedence. Name/id only
+                    # work as exact normalized metadata matches to avoid Country matching
+                    # Country of Study or other similarly named controls.
+                    components = [meta.get("aria", ""), meta.get("placeholder", ""),
+                                  meta.get("name", ""), meta.get("id", "")]
+                    components.extend(meta.get("labels", []))
+                    if any(_norm(component) in wanted for component in components if component):
                         matches.append(element)
                 except Exception:
                     continue
-    # Deduplicate the same DOM control surfaced by multiple label variants.
-    unique = []
-    for item in matches:
-        try:
-            if not any(item.evaluate("(a,b)=>a===b", other) for other in unique):
-                unique.append(item)
-        except Exception:
-            continue
-    return unique[0] if len(unique) == 1 else None
+    return matches[0] if len(matches) == 1 else None
 
 def _fill_text(page, labels, value, results):
     if not value:
