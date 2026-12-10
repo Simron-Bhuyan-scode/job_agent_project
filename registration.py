@@ -6,6 +6,7 @@ SERVICE = "international-job-agent"
 DEFAULT_EMAIL = "simronbhuyan@u.nus.edu"
 DEFAULT_FIRST = "Simron"
 DEFAULT_LAST = "Bhuyan"
+DEFAULT_RESIDENCE_COUNTRY = "Singapore"
 
 def generate_password(length=16):
     if not 8 <= length <= 18:
@@ -141,6 +142,75 @@ def _unique_best(fields, kind):
         return None
     return scored[0][0]
 
+
+def _residence_field_score(meta):
+    """Only match residence fields; never confuse them with nationality/citizenship."""
+    text = _norm(meta)
+    if any(word in text for word in ("nationality", "citizenship", "passport", "country of birth")):
+        return 0
+    score = 0
+    if "country" in text:
+        score += 3
+    if "residence" in text or "residing" in text or "current location" in text:
+        score += 8
+    if "region" in text:
+        score += 2
+    return score
+
+def select_residence_country(page, country=DEFAULT_RESIDENCE_COUNTRY):
+    """Select Singapore only in an unambiguous Country/Region of Residence control."""
+    if not _page_is_open(page):
+        print("Residence country not selected: registration page is closed.")
+        return False
+    candidates = []
+    for frame in _visible_frames(page):
+        try:
+            selects = frame.locator("select")
+            count = min(selects.count(), 80)
+        except Exception:
+            continue
+        for index in range(count):
+            try:
+                element = selects.nth(index)
+                if not element.is_visible():
+                    continue
+                meta = element.evaluate("""el => {
+                    const labels = el.labels ? Array.from(el.labels).map(x => x.innerText || x.textContent || '') : [];
+                    return {name:el.name||'', id:el.id||'', aria:el.getAttribute('aria-label')||'',
+                            placeholder:el.getAttribute('placeholder')||'', labels:labels.join(' ')};
+                }""")
+                score = _residence_field_score(meta)
+                if score >= 8:
+                    candidates.append((score, element))
+            except Exception:
+                continue
+    if not _page_is_open(page):
+        print("Residence country not selected: registration page closed during inspection.")
+        return False
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    if not candidates or (len(candidates) > 1 and candidates[0][0] == candidates[1][0]):
+        print(f"Country/Region of Residence not uniquely identified; please select {country} manually.")
+        return False
+    element = candidates[0][1]
+    try:
+        options = element.locator("option")
+        matches = []
+        for index in range(min(options.count(), 500)):
+            option = options.nth(index)
+            label = (option.inner_text(timeout=500) or "").strip()
+            value = option.get_attribute("value") or ""
+            if label.casefold() == country.casefold() or label.casefold().startswith(country.casefold() + " ("):
+                matches.append((label, value))
+        if len(matches) != 1:
+            print(f"Residence dropdown did not contain one unambiguous {country} option; select it manually.")
+            return False
+        element.select_option(label=matches[0][0], timeout=5000)
+        print(f"Selected Country/Region of Residence: {country}")
+        return True
+    except Exception as exc:
+        print("Could not select residence country automatically:", type(exc).__name__)
+        return False
+
 def scan_registration_fields(page):
     """Print visible field metadata only; never print current values."""
     rows = []
@@ -196,6 +266,8 @@ def prepare_registration(page, username=DEFAULT_EMAIL, first=DEFAULT_FIRST, last
         if len(candidates) == 2:
             confirm_email = next((item for item in candidates if item is not primary_email), None)
 
+    select_residence_country(page, DEFAULT_RESIDENCE_COUNTRY)
+
     field_map = {
         "Email Address": (primary_email, username),
         "Retype Email Address": (confirm_email, username),
@@ -233,7 +305,7 @@ def prepare_registration(page, username=DEFAULT_EMAIL, first=DEFAULT_FIRST, last
     if not all(filled.values()):
         print("Some fields were not confidently matched. Use Scan current page; no uncertain field was guessed.")
     print("Generated password stored in macOS Keychain under service:", SERVICE)
-    print("Choose Country/Region of Residence manually; citizenship and residence are not interchangeable.")
+    print("Review the selected residence country; citizenship and residence are not interchangeable.")
     return True
 
 def click_register_after_consent(page):
