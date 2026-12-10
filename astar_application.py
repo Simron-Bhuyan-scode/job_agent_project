@@ -260,7 +260,14 @@ def prepare_application(page, root, answers=None):
         print(f"  {label}: {status}")
     if not phone:
         print("Set APPLICANT_PHONE in your local .env (or add Primary Contact Number to ignored data/form_answers.json) to autofill the phone number.")
-    print("\nNUS record prepared from resume: Aug 2026–Dec 2027. The BTech and four Dell roles are listed in the local application helper; create their repeat rows and verify date fields.")
+    print("\nVerified qualification details to enter in the repeatable Qualifications section:")
+    for item in QUALIFICATIONS:
+        print(f"  {item['institution']} | {item['course']} | {item['country']} | {item['start']} to {item['end']}")
+    print("\nVerified Dell work-history rows to add in the repeatable Work Experience section:")
+    for item in DELL_EXPERIENCE:
+        print(f"  {item['title']} | {item['company']} | {item['location']} | {item['start']} to {item['end']}")
+        print("    " + item["summary"])
+    print("\nMonth/year dates are copied from the résumé; do not invent day-level dates.")
     print("No legal declaration was accepted and no application was submitted.")
     return True
 
