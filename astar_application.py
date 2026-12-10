@@ -109,8 +109,14 @@ def _field_metadata(element):
       };
     }""")
 
-def _find_unique(page, label_variants, tags=("input", "textarea", "select")):
+def _matches_label(meta, label_variants):
     wanted = {_norm(x) for x in label_variants}
+    components = [meta.get("aria", ""), meta.get("placeholder", ""),
+                  meta.get("name", ""), meta.get("id", "")]
+    components.extend(meta.get("labels", []))
+    return any(_norm(component) in wanted for component in components if component)
+
+def _find_unique(page, label_variants, tags=("input", "textarea", "select")):
     matches = []
     for frame in _frames(page):
         for tag in tags:
@@ -128,10 +134,7 @@ def _find_unique(page, label_variants, tags=("input", "textarea", "select")):
                     # Exact label/aria/placeholder match takes precedence. Name/id only
                     # work as exact normalized metadata matches to avoid Country matching
                     # Country of Study or other similarly named controls.
-                    components = [meta.get("aria", ""), meta.get("placeholder", ""),
-                                  meta.get("name", ""), meta.get("id", "")]
-                    components.extend(meta.get("labels", []))
-                    if any(_norm(component) in wanted for component in components if component):
+                    if _matches_label(meta, label_variants):
                         matches.append(element)
                 except Exception:
                     continue
@@ -204,6 +207,7 @@ def prepare_application(page, root, answers=None):
 
     _select_exact(page, ("Country",), ("Singapore",), results)
     _select_exact(page, ("Citizenship",), ("India",), results)
+    _select_exact(page, ("Country of Study",), ("Singapore",), results)
 
     # Select +65 only if a uniquely identified country/region-code dropdown contains
     # one exact Singapore/+65 option; otherwise leave for review.
@@ -233,7 +237,6 @@ def prepare_application(page, root, answers=None):
     nus = QUALIFICATIONS[0]
     for labels, value in [
         (("Institution Attended",), nus["institution"]),
-        (("Country of Study",), nus["country"]),
         (("Course of Study",), nus["course"]),
         (("Start Date",), nus["start"]),
         (("End Date",), nus["end"]),
