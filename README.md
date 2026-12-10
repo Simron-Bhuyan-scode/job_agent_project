@@ -304,3 +304,7 @@ After logging in and reaching the A*STAR application form, use interactive menu 
 The helper uses exact field labels so `Country` is not confused with `Country of Study`. Ambiguous controls are skipped. It is experimental against A*STAR SAP SuccessFactors: run tests locally and inspect the populated form before relying on any value.
 
 Tests: `python -m unittest discover -s tests -p "test_*.py"`.
+
+### SAP portal landing vs. job application form
+
+If the browser remains on the SAP `portalcareer` landing route, option 9 now stops before changing fields. The user must complete Sign In/Create Account in the open browser and navigate to the actual job application form first. This prevents the helper from reporting every field as missing on a login/portal page. Gemini 503 capacity errors are provider availability issues; a configured API key can be present while the model service is unavailable. No key rotation is needed for a 503. After the full form with contact, qualification and application sections is displayed, run option 9 again.
