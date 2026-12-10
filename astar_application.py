@@ -185,10 +185,45 @@ def _select_exact(page, labels, option_labels, results):
         results.append((labels[0], "manual review: " + type(exc).__name__))
         return False
 
+
+def _application_form_ready(page):
+    """Require several application-specific fields; a SAP portal/login landing is not enough."""
+    if not _open(page):
+        return False
+    try:
+        path = page.url.split("?", 1)[0].lower()
+    except Exception:
+        path = ""
+    if "/portalcareer" in path:
+        return False
+    probes = [
+        ("Email Address",),
+        ("First Name (Given Name)", "First Name"),
+        ("Last Name (Family Name/Surname)", "Last Name"),
+        ("Citizenship",),
+        ("Institution Attended",),
+    ]
+    hits = sum(
+        1 for labels in probes
+        if _find_unique(page, labels, ("input", "textarea", "select")) is not None
+    )
+    return hits >= 3
+
 def prepare_application(page, root, answers=None):
     """Prepare only safe, uniquely identifiable A*STAR application fields."""
     if not _open(page):
         print("A*STAR application tab is closed. Reopen the application form and retry.")
+        return False
+    try:
+        current_url = page.url.split("?", 1)[0]
+    except Exception:
+        current_url = "(URL unavailable)"
+    if not _application_form_ready(page):
+        print("This is not yet the A*STAR job application form.")
+        print("Current page:", current_url)
+        print("The current run reached the SAP portal landing page, but Gemini navigation was unavailable (503 capacity errors).")
+        print("In the open browser, complete Sign In or Create Account and navigate to the application form.")
+        print("Then choose option 9 again. No fields were changed.")
         return False
     answers = answers or {}
     results = []
