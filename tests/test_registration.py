@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from registration import generate_password, _score_field, _unique_best
+from registration import generate_password, _score_field, _unique_best, _field_metadata, _visible_frames, prepare_registration
 
 class RegistrationTests(unittest.TestCase):
     def test_password_meets_screenshot_constraints(self):
@@ -45,6 +45,26 @@ class RegistrationTests(unittest.TestCase):
         a = {"meta": {"name":"name1", "id":"one", "placeholder":"First Name", "labels":"", "aria":"", "autocomplete":""}}
         b = {"meta": {"name":"name2", "id":"two", "placeholder":"First Name", "labels":"", "aria":"", "autocomplete":""}}
         self.assertIsNone(_unique_best([a,b], "first"))
+
+
+    def test_field_metadata_survives_frame_closing_during_count(self):
+        from unittest.mock import MagicMock
+        frame = MagicMock()
+        frame.is_detached.return_value = False
+        frame.locator.side_effect = RuntimeError("TargetClosedError")
+        self.assertEqual(_field_metadata(frame), [])
+
+    def test_closed_page_returns_no_frames(self):
+        from unittest.mock import MagicMock
+        page = MagicMock()
+        page.is_closed.return_value = True
+        self.assertEqual(_visible_frames(page), [])
+
+    def test_prepare_registration_stops_cleanly_if_page_is_closed(self):
+        from unittest.mock import MagicMock
+        page = MagicMock()
+        page.is_closed.return_value = True
+        self.assertFalse(prepare_registration(page))
 
 if __name__ == "__main__":
     unittest.main()
