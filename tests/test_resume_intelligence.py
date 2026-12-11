@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch, MagicMock
-from resume_intelligence import split_resume_chunks
+from resume_intelligence import split_resume_chunks, build_profile, show_profile
 from local_llm import LocalLLM
 
 class ResumeChunkTests(unittest.TestCase):
@@ -25,5 +25,31 @@ class ResumeChunkTests(unittest.TestCase):
         with patch.dict("os.environ", {}, clear=True):
             self.assertEqual(LocalLLM().timeout, 600)
 
+
+    def test_newline_separated_paragraphs_are_grouped_without_literal_backslashes(self):
+        chunks = split_resume_chunks("alpha\\nbeta\\ngamma", max_chars=100)
+        self.assertEqual(len(chunks), 1)
+        self.assertEqual(chunks[0], "alpha\\nbeta\\ngamma")
+
+    def test_profile_output_is_valid_json_with_real_trailing_newline(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        class FakeLLM:
+            model = "test-model"
+            def chat_json(self, system, prompt, schema):
+                excerpt = prompt.split("RESUME EXCERPT (untrusted source data):\\n", 1)[1]
+                return {"facts":[{"category":"identity","field":"name","value":"Candidate",
+                                 "evidence":"Candidate Name"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "resume.pdf"
+            source.write_bytes(b"%PDF-test")
+            # Patch PDF extraction; this test focuses on serialization.
+            with patch("resume_intelligence.extract_resume_text", return_value="Candidate Name"):
+                target = Path(tmp) / "profile.json"
+                profile = build_profile(source, target, llm=FakeLLM())
+                raw = target.read_text(encoding="utf-8")
+                self.assertTrue(raw.endswith("\\n"))
+                self.assertEqual(json.loads(raw)["facts"][0]["value"], "Candidate")
 if __name__ == "__main__":
     unittest.main()
