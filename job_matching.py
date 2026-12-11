@@ -72,8 +72,22 @@ def match_job(job, profile):
             if _contains(title, found):
                 title_matched.append(term)
     coverage = matched_weight / total_weight if total_weight else 0.0
-    title_bonus = min(15, len(title_matched) * 3)
-    technical = min(100, round(coverage * 85 + title_bonus))
+    title_bonus = min(12, len(title_matched) * 2)
+    profile_text = " ".join(
+        str(fact.get("field", "")) + " " + str(fact.get("value", ""))
+        for fact in profile.get("facts", [])
+    ).casefold()
+    role_families = (
+        "software engineer", "software development engineer", "backend",
+        "platform", "machine learning", "research engineer", "data engineer",
+        "data scientist",
+    )
+    role_matches = [
+        family for family in role_families
+        if _contains(title, family) and _contains(profile_text, family)
+    ]
+    role_bonus = min(8, len(role_matches) * 4)
+    technical = min(100, round(coverage * 80 + title_bonus + role_bonus))
     screening = assess({"title": title, "description": description})
     missing = [term for term, _, _ in sorted(skills, key=lambda item: -item[1]) if term not in matched]
     reasons = list(screening["reasons"])
@@ -90,7 +104,8 @@ def match_job(job, profile):
         "matched_skills": matched,
         "missing_skills": missing[:8],
         "title_matches": title_matched,
-        "reasons": reasons,
+        "role_matches": role_matches,
+        "reasons": (["Role alignment: " + ", ".join(role_matches)] if role_matches else []) + reasons,
         "description_available": bool(description.strip()),
     }
 
