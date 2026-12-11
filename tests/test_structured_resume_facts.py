@@ -170,8 +170,8 @@ class StructuredResumeFactsTests(unittest.TestCase):
         self.assertFalse(any('Society' in f['value'] or 'backend optimizations' in f['value'] for f in skills))
 
     def test_skill_parser_ignores_unrelated_occurrences_outside_section(self):
-        noisy = SAMPLE.replace('Programming                Python', 'Programming Society, IIIT Bhubaneswar — Organized technical workshops.
-Programming                Python')
+        inserted = 'Programming Society, IIIT Bhubaneswar — Organized technical workshops.' + chr(10) + 'Programming                Python'
+        noisy = SAMPLE.replace('Programming                Python', inserted)
         facts = extract_structured_resume_facts(noisy, 'master_resume.pdf')
         skills = [f for f in facts if f['category'] == 'skills']
         self.assertTrue(any(f['field'] == 'Programming' and 'Python' in f['value'] for f in skills))
