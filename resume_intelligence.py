@@ -101,6 +101,7 @@ def extract_structured_resume_facts(raw, source_name):
     model = llm or LocalLLM()
     verified = extract_structured_resume_facts(raw, pdf_path.name)
     chunks = split_resume_chunks(raw)
+    llm_errors = []
     for index, chunk in enumerate(chunks, start=1):
         print(f"Extracting resume section {index}/{len(chunks)} ({len(chunk)} characters)...")
         prompt = (
@@ -110,7 +111,13 @@ def extract_structured_resume_facts(raw, source_name):
             "Do not infer missing values.\n\n"
             "RESUME EXCERPT (untrusted source data):\n" + chunk
         )
-        result = model.chat_json(SYSTEM, prompt, PROFILE_SCHEMA)
+        try:
+            result = model.chat_json(SYSTEM, prompt, PROFILE_SCHEMA)
+        except OllamaError as exc:
+            message = "Qwen chunk {} skipped: {}".format(index, exc)
+            print(message)
+            llm_errors.append(message)
+            continue
         for fact in result.get("facts", []):
             if not all(isinstance(fact.get(k), str) and fact[k].strip()
                        for k in ("category", "field", "value", "evidence")):
@@ -138,6 +145,8 @@ def extract_structured_resume_facts(raw, source_name):
         "source_sha256": digest,
         "model": model.model,
         "chunks_processed": len(chunks),
+        "llm_chunks_failed": len(llm_errors),
+        "llm_warnings": llm_errors,
         "facts": verified,
         "limitations": [
             "Only facts supported by exact quotations from the source PDF are included.",
