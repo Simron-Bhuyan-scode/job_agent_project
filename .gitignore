@@ -13,3 +13,5 @@ data/master_resume.pdf
 .browser_profile/
 
 .env
+
+data/candidate_profile.json
