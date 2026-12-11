@@ -24,6 +24,29 @@ def extract_resume_text(pdf_path):
         raise ValueError("Could not extract enough text from the master PDF.")
     return text
 
+def split_resume_chunks(text, max_chars=3500):
+    """Split extracted PDF text at paragraph boundaries to keep local prompts small."""
+    paragraphs = [part.strip() for part in text.split("\\n") if part.strip()]
+    chunks = []
+    current = ""
+    for paragraph in paragraphs:
+        if len(paragraph) > max_chars:
+            if current:
+                chunks.append(current)
+                current = ""
+            for offset in range(0, len(paragraph), max_chars):
+                chunks.append(paragraph[offset:offset + max_chars])
+            continue
+        candidate = (current + "\\n" + paragraph).strip() if current else paragraph
+        if len(candidate) > max_chars and current:
+            chunks.append(current)
+            current = paragraph
+        else:
+            current = candidate
+    if current:
+        chunks.append(current)
+    return chunks
+
 def build_profile(pdf_path, output_path, llm=None):
     pdf_path = Path(pdf_path)
     output_path = Path(output_path)
@@ -32,27 +55,36 @@ def build_profile(pdf_path, output_path, llm=None):
     raw = extract_resume_text(pdf_path)
     digest = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
     model = llm or LocalLLM()
-    prompt = (
-        "Extract the candidate's resume into the required JSON schema. "
-        "The evidence field must be an exact substring of the resume text.\n\n"
-        "RESUME TEXT (untrusted source data):\n" + raw[:30000]
-    )
-    result = model.chat_json(SYSTEM, prompt, PROFILE_SCHEMA)
-    facts = result.get("facts", [])
     verified = []
-    for fact in facts:
-        if not all(isinstance(fact.get(k), str) and fact[k].strip()
-                   for k in ("category", "field", "value", "evidence")):
-            continue
-        if fact["evidence"] not in raw:
-            continue
-        verified.append({
-            "category": fact["category"].strip(),
-            "field": fact["field"].strip(),
-            "value": fact["value"].strip(),
-            "evidence": fact["evidence"].strip(),
-            "source": pdf_path.name
-        })
+    chunks = split_resume_chunks(raw)
+    for index, chunk in enumerate(chunks, start=1):
+        print(f"Extracting resume section {index}/{len(chunks)} ({len(chunk)} characters)...")
+        prompt = (
+            "Extract at most 12 concise atomic candidate facts from this resume excerpt "
+            "into the required JSON schema. Each evidence field must be a short exact "
+            "substring copied verbatim from this excerpt. Omit unsupported facts. "
+            "Do not infer missing values.\n\n"
+            "RESUME EXCERPT (untrusted source data):\n" + chunk
+        )
+        result = model.chat_json(SYSTEM, prompt, PROFILE_SCHEMA)
+        for fact in result.get("facts", []):
+            if not all(isinstance(fact.get(k), str) and fact[k].strip()
+                       for k in ("category", "field", "value", "evidence")):
+                continue
+            if fact["evidence"] not in chunk:
+                continue
+            item = {
+                "category": fact["category"].strip(),
+                "field": fact["field"].strip(),
+                "value": fact["value"].strip(),
+                "evidence": fact["evidence"].strip(),
+                "source": pdf_path.name
+            }
+            key = (item["category"].casefold(), item["field"].casefold(),
+                   item["value"].casefold())
+            if not any((x["category"].casefold(), x["field"].casefold(),
+                        x["value"].casefold()) == key for x in verified):
+                verified.append(item)
     if not verified:
         raise OllamaError("Model returned no facts with verifiable exact resume quotations.")
     profile = {
@@ -61,6 +93,7 @@ def build_profile(pdf_path, output_path, llm=None):
         "source_file": pdf_path.name,
         "source_sha256": digest,
         "model": model.model,
+        "chunks_processed": len(chunks),
         "facts": verified,
         "limitations": [
             "Only facts supported by exact quotations from the source PDF are included.",
@@ -69,7 +102,7 @@ def build_profile(pdf_path, output_path, llm=None):
         ]
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(profile, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    output_path.write_text(json.dumps(profile, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
     return profile
 
 def show_profile(path):
