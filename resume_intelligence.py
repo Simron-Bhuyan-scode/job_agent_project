@@ -99,7 +99,7 @@ def extract_structured_resume_facts(raw, source_name):
     raw = extract_resume_text(pdf_path)
     digest = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
     model = llm or LocalLLM()
-    verified = []
+    verified = extract_structured_resume_facts(raw, pdf_path.name)
     chunks = split_resume_chunks(raw)
     for index, chunk in enumerate(chunks, start=1):
         print(f"Extracting resume section {index}/{len(chunks)} ({len(chunk)} characters)...")
