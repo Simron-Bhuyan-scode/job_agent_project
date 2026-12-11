@@ -39,7 +39,7 @@ class ResumeChunkTests(unittest.TestCase):
             model = "test-model"
             def chat_json(self, system, prompt, schema):
                 assert "RESUME EXCERPT (untrusted source data):" in prompt
-                return {"facts":[{"category":"identity","field":"name","value":"Candidate",
+                return {"facts":[{"category":"test_fact","field":"serialization_probe","value":"Candidate",
                                  "evidence":"Candidate Name"}]}
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "resume.pdf"
