@@ -153,29 +153,28 @@ def extract_structured_resume_facts(raw, source_name):
     if leadership:
         add("leadership", "Google Developer Student Club and Programming Society",
             re.sub(r"\s+", " ", leadership.group(0)), leadership.group(0))
-    # Skills: direct matching within the exact PDF section; skill headings are rows
-    # with variable horizontal spacing between label and value in the extracted PDF text.
+    # Parse skills only within the dedicated section. Each heading must be
+    # followed by a plausible first technology token, not ordinary prose.
     skills_heading = re.search(r"TECHNICAL\s+SKILLS", raw, re.I)
     projects_heading = re.search(r"TECHNICAL\s+PROJECTS", raw, re.I)
     if skills_heading:
         section_end = projects_heading.start() if projects_heading and projects_heading.start() > skills_heading.end() else len(raw)
         skills_text = raw[skills_heading.end():section_end]
         skill_rows = [
-            ("Programming", r"Programming"),
-            ("AI / ML", r"AI\s*/\s*ML"),
-            ("Data / Backend", r"Data\s*/\s*Backend"),
-            ("Frontend", r"Frontend"),
-            ("Cloud / DevOps", r"Cloud\s*/\s*DevOps"),
-            ("Databases", r"Databases"),
+            ("Programming", r"Programming", r"(?:Python|Java|C\+\+|JavaScript)"),
+            ("AI / ML", r"AI\s*/\s*ML", r"(?:Pandas|NumPy|Matplotlib|PyTorch|Scikit[- ]Learn|TensorFlow|Hugging Face)"),
+            ("Data / Backend", r"Data\s*/\s*Backend", r"(?:Spring Boot|FastAPI|Flask|Node\.js)"),
+            ("Frontend", r"Frontend", r"(?:React(?:\.js)?|Next\.js|Angular|TypeScript)"),
+            ("Cloud / DevOps", r"Cloud\s*/\s*DevOps", r"(?:Docker|Kubernetes|Git(?:Lab)?|OpenTelemetry|Splunk|Linux|HashiCorp)"),
+            ("Databases", r"Databases", r"(?:PostgreSQL|SQLite)"),
         ]
-        for label, heading_pattern in skill_rows:
-            pattern = r"(?im)^[ \t]*" + heading_pattern + r"[ \t]{2,}([^\r\n]+)"
+        for label, heading_pattern, value_pattern in skill_rows:
+            pattern = r"(?im)^[ \t]*" + heading_pattern + r"[ \t]+(" + value_pattern + r"[^\r\n]*)"
             match = re.search(pattern, skills_text)
             if match:
                 value = re.sub(r"\s+", " ", match.group(1)).strip(" ,;")
                 evidence = match.group(0).strip()
-                if value and not value.casefold().startswith(("society", "and backend", "and frontend", "organized", "organised")):
-                    add("skills", label, value, evidence)
+                add("skills", label, value, evidence)
     # Fallback: extract name only from the opening lines; never infer legal-name fields.
     for line in lines[:8]:
         if line.strip() == "Simron Bhuyan":
