@@ -161,5 +161,20 @@ class StructuredResumeFactsTests(unittest.TestCase):
             'Software Engineer 2', 'Software Engineer 1',
             'Software Development Engineer Intern', 'Undergraduate Intern'})
 
+    def test_skills_are_extracted_only_from_technical_skills_section(self):
+        facts = self.facts()
+        skills = [f for f in facts if f['category'] == 'skills']
+        self.assertEqual({f['field'] for f in skills}, {
+            'Programming', 'AI / ML', 'Data / Backend', 'Frontend',
+            'Cloud / DevOps', 'Databases'})
+        self.assertFalse(any('Society' in f['value'] or 'backend optimizations' in f['value'] for f in skills))
+
+    def test_skill_parser_ignores_unrelated_occurrences_outside_section(self):
+        noisy = SAMPLE.replace('Programming                Python', 'Programming Society, IIIT Bhubaneswar — Organized technical workshops.\\nProgramming                Python')
+        facts = extract_structured_resume_facts(noisy, 'master_resume.pdf')
+        skills = [f for f in facts if f['category'] == 'skills']
+        self.assertTrue(any(f['field'] == 'Programming' and 'Python' in f['value'] for f in skills))
+        self.assertFalse(any('Society' in f['value'] for f in skills))
+
 if __name__ == "__main__":
     unittest.main()
