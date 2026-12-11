@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch, MagicMock
-from resume_intelligence import split_resume_chunks, build_profile, show_profile
+from resume_intelligence import split_resume_chunks, build_profile, show_profile, load_profile
 from local_llm import LocalLLM
 
 class ResumeChunkTests(unittest.TestCase):
@@ -51,5 +51,27 @@ class ResumeChunkTests(unittest.TestCase):
                 raw = target.read_text(encoding="utf-8")
                 self.assertTrue(raw.endswith("\n"))
                 self.assertEqual(json.loads(raw)["facts"][0]["value"], "Candidate")
+    def test_load_profile_repairs_legacy_literal_backslash_n_suffix(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "profile.json"
+            profile = {"facts": [{"field": "name", "value": "Simron"}]}
+            path.write_text(json.dumps(profile) + chr(92) + "n", encoding="utf-8")
+            loaded = load_profile(path)
+            self.assertEqual(loaded, profile)
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), profile)
+            self.assertTrue(path.read_text(encoding="utf-8").endswith(chr(10)))
+
+    def test_load_profile_does_not_repair_unexpected_trailing_content(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "profile.json"
+            path.write_text('{"facts": []}unexpected', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_profile(path)
+
 if __name__ == "__main__":
     unittest.main()
