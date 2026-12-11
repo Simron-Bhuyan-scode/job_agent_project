@@ -365,3 +365,42 @@ PDF text extraction sometimes places decorative headings (for example `Live Demo
 ### Latest profile extraction fixes
 
 The user's latest profile output reported 40 facts and still had no publication fact and only 2 awards, while Qwen was introducing malformed duplicate fields. Added whitespace-insensitive text matching for the IEEE publication title and the three award labels, because PDF text extraction may insert/remove whitespace around words. Qwen is now restricted to supplementary categories only (`coursework`, `achievement`, `certification`, `language`, `interest`, `research_detail`); contact, identity, education, employment, publication, projects, skills, awards and leadership remain deterministic-only. Regression tests simulate PDF whitespace artefacts and assert 1 publication, 3 awards and 4 separate Dell roles. Pull latest, run tests, rebuild profile, then confirm `Application-ready profile: True`; do not use the previous 40-fact profile for applications.
+
+## Multi-company public discovery and profile-aware matching
+
+The discovery layer supports **public Greenhouse and Lever job-board JSON feeds**. It does not guess ATS board IDs from company names and does not scrape login-only portals. The 300-company list remains a research target list; it is not a verified board directory.
+
+1. Copy the example registry locally:
+
+```bash
+cp data/ats_boards.example.csv data/ats_boards.csv
+```
+
+2. For each company, verify its official careers site and public Greenhouse/Lever board identifier. Add only verified entries:
+
+```csv
+company,market,provider,board,enabled
+Example Company,Singapore,greenhouse,verified-board-token,true
+```
+
+3. Run discovery across all enabled boards:
+
+```bash
+python agent.py discover-batch --limit-per-board 100
+```
+
+The registry is gitignored because it is a locally maintained research configuration. The batch importer validates provider and board-token syntax, skips disabled or incomplete rows, de-duplicates job URLs, and retains the existing location/title filters. It imports only public feed listings. It does not establish that a vacancy is still open or that the applicant is eligible.
+
+### Match saved vacancies against the verified profile
+
+After building the candidate profile and confirming `Application-ready profile: True`, run:
+
+```bash
+python agent.py match --market Singapore --min-score 20 --limit 50
+# Or rank all configured markets:
+python agent.py match --limit 100
+```
+
+The matcher reads only the local `data/candidate_profile.json` and refuses to run unless the profile passed its quality gate. It scores evidence-backed skills against each stored job's title and description, prints matched and missing skill terms, and keeps eligibility screening separate. Scores are transparent technical-overlap heuristics, not hiring probabilities or ATS scores. `BLOCKED` roles remain visible but should not be prioritised. Unknown work authorisation, graduation timing, sponsorship, and vacancy status remain manual checks.
+
+No job is auto-approved, no legal eligibility is inferred, no employer account is accessed, and no application is submitted by discovery or matching. Use `show JOB_ID` to inspect a vacancy, and continue through the existing human-review workflow before any application.
