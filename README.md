@@ -308,3 +308,32 @@ Tests: `python -m unittest discover -s tests -p "test_*.py"`.
 ### SAP portal landing vs. job application form
 
 If the browser remains on the SAP `portalcareer` landing route, option 9 now stops before changing fields. The user must complete Sign In/Create Account in the open browser and navigate to the actual job application form first. This prevents the helper from reporting every field as missing on a login/portal page. Gemini 503 capacity errors are provider availability issues; a configured API key can be present while the model service is unavailable. No key rotation is needed for a 503. After the full form with contact, qualification and application sections is displayed, run option 9 again.
+
+## Free local LLM (Ollama + Qwen 3.5 4B)
+
+The project now supports local inference using Ollama at `http://127.0.0.1:11434` and defaults to `qwen3.5:4b`. No Gemini API key is required for these commands. On the user's Apple M5 / 16 GB Mac, install Ollama, then run `ollama pull qwen3.5:4b` and keep the Ollama app/service running.
+
+Install updated Python dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Check the local model:
+
+```bash
+python agent.py test-local-llm
+```
+
+Build an evidence-grounded candidate profile from the unchanged local PDF:
+
+```bash
+python agent.py build-profile
+python agent.py show-profile
+```
+
+The profile is written to `data/candidate_profile.json`, which is gitignored. The extractor asks the model to quote source evidence verbatim and only retains facts whose evidence string is an exact substring of extracted PDF text. The source PDF is never modified or uploaded to any model provider; the prompt is sent only to the local Ollama service. The Ollama client requests JSON schema output and disables visible thinking to avoid the long self-dialogue observed in the interactive CLI.
+
+This is the first local-LLM integration stage: resume extraction and profile persistence are implemented. It does not yet autonomously complete ATS forms, decide legal/work-authorisation questions, or submit applications. Coursework details described in chat (ramen spectra, butterfly wings, metals, AI for Optics) should be stored as user-reported context separately from resume-derived facts, with that distinction preserved. Review the generated profile before using it for job matching or form filling.
+
+Environment overrides: `OLLAMA_HOST` (default `http://127.0.0.1:11434`), `OLLAMA_MODEL` (default `qwen3.5:4b`), and `OLLAMA_TIMEOUT` (default 180 seconds).
