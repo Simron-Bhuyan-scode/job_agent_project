@@ -155,8 +155,8 @@ def extract_structured_resume_facts(raw, source_name):
             re.sub(r"\s+", " ", leadership.group(0)), leadership.group(0))
     # Parse the technical-skill table in a whitespace-normalised view of this
     # section. PDF extraction may split/merge columns or insert spaces.
-    skills_heading = re.search(r"TECHNICAL\\s+SKILLS", raw, re.I)
-    projects_heading = re.search(r"TECHNICAL\\s+PROJECTS", raw, re.I)
+    skills_heading = re.search(r"TECHNICAL\s+SKILLS", raw, re.I)
+    projects_heading = re.search(r"TECHNICAL\s+PROJECTS", raw, re.I)
     if skills_heading:
         section_end = projects_heading.start() if projects_heading and projects_heading.start() > skills_heading.end() else len(raw)
         skills_text = raw[skills_heading.end():section_end]
@@ -188,9 +188,9 @@ def extract_structured_resume_facts(raw, source_name):
             next_at = found_labels[idx + 1][0] if idx + 1 < len(found_labels) else len(compact)
             raw_end = compact_map[next_at] if next_at < len(compact_map) else len(skills_text)
             value_raw = skills_text[raw_value_start:raw_end]
-            value = re.sub(r"\\s+", " ", value_raw).strip(" ,;:-")
+            value = re.sub(r"\s+", " ", value_raw).strip(" ,;:-")
             evidence = skills_text[raw_start:raw_end].strip()
-            compact_value = re.sub(r"\\s+", "", value).casefold()
+            compact_value = re.sub(r"\s+", "", value).casefold()
             if value and any(compact_value.startswith(prefix) for prefix in prefixes):
                 add("skills", label, value, evidence)
     # Fallback: extract name only from the opening lines; never infer legal-name fields.
