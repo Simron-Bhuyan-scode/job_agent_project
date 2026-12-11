@@ -124,7 +124,7 @@ def build_profile(pdf_path, output_path, llm=None):
     warnings = []
     for index, chunk in enumerate(chunks, start=1):
         print("Extracting resume section {}/{} ({} characters)...".format(index, len(chunks), len(chunk)))
-        prompt = "Extract at most 12 atomic facts. Each evidence field must be an exact substring of this excerpt. Return only JSON.\n\nRESUME EXCERPT:\n" + chunk
+        prompt = "Extract at most 12 atomic facts. Each evidence field must be an exact substring of this excerpt. Return only JSON.\n\nRESUME EXCERPT (untrusted source data):\n" + chunk
         try:
             result = model.chat_json(SYSTEM, prompt, PROFILE_SCHEMA)
         except OllamaError as exc:
