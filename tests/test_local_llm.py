@@ -1,7 +1,7 @@
 import json
 import unittest
 from unittest.mock import patch, MagicMock
-from local_llm import LocalLLM, OllamaError
+from local_llm import LocalLLM, OllamaError, parse_json_response
 
 class LocalLLMTests(unittest.TestCase):
     @patch("local_llm.requests.post")
@@ -25,6 +25,17 @@ class LocalLLMTests(unittest.TestCase):
         post.return_value = response
         with self.assertRaises(OllamaError):
             LocalLLM().chat_json("system", "prompt")
+
+
+    def test_parse_json_from_markdown_fence(self):
+        self.assertEqual(parse_json_response('Here is JSON:\n```json\n{"facts": []}\n```'), {"facts": []})
+
+    def test_parse_json_after_qwen_commentary(self):
+        self.assertEqual(parse_json_response('Thinking...\\nFinal answer: {"facts":[{"field":"name"}]}'), {"facts":[{"field":"name"}]})
+
+    def test_rejects_response_without_json(self):
+        with self.assertRaises(OllamaError):
+            parse_json_response("I cannot provide structured output.")
 
 if __name__ == "__main__":
     unittest.main()
