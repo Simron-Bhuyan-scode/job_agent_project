@@ -177,5 +177,14 @@ class StructuredResumeFactsTests(unittest.TestCase):
         self.assertTrue(any(f['field'] == 'Programming' and 'Python' in f['value'] for f in skills))
         self.assertFalse(any('Society' in f['value'] for f in skills))
 
+    def test_skills_extract_when_pdf_columns_collapse_to_single_spaces(self):
+        collapsed = SAMPLE.replace('                ', ' ')
+        facts = extract_structured_resume_facts(collapsed, 'master_resume.pdf')
+        skills = [f for f in facts if f['category'] == 'skills']
+        self.assertEqual({f['field'] for f in skills}, {
+            'Programming', 'AI / ML', 'Data / Backend', 'Frontend',
+            'Cloud / DevOps', 'Databases'})
+        self.assertTrue(any(f['field'] == 'Programming' and 'Python' in f['value'] for f in skills))
+
 if __name__ == "__main__":
     unittest.main()
