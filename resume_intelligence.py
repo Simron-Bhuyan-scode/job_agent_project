@@ -26,7 +26,7 @@ def extract_resume_text(pdf_path):
 
 def split_resume_chunks(text, max_chars=3500):
     """Split extracted PDF text at paragraph boundaries to keep local prompts small."""
-    paragraphs = [part.strip() for part in text.split("\\n") if part.strip()]
+    paragraphs = [part.strip() for part in text.split("\n") if part.strip()]
     chunks = []
     current = ""
     for paragraph in paragraphs:
@@ -37,7 +37,7 @@ def split_resume_chunks(text, max_chars=3500):
             for offset in range(0, len(paragraph), max_chars):
                 chunks.append(paragraph[offset:offset + max_chars])
             continue
-        candidate = (current + "\\n" + paragraph).strip() if current else paragraph
+        candidate = (current + "\n" + paragraph).strip() if current else paragraph
         if len(candidate) > max_chars and current:
             chunks.append(current)
             current = paragraph
@@ -102,7 +102,7 @@ def build_profile(pdf_path, output_path, llm=None):
         ]
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(profile, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    output_path.write_text(json.dumps(profile, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return profile
 
 def show_profile(path):
