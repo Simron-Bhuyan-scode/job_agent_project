@@ -2,92 +2,126 @@ import unittest
 from resume_intelligence import extract_structured_resume_facts
 
 SAMPLE = """Simron Bhuyan
-simronbhuyan@u.nus.edu | +65 81616635 | linkedin.com/in/simronbhuyan
+simronbhuyan@u.nus.edu       +65 81616635     linkedin.com/in/simronbhuyan
 
 EDUCATION
-National University of Singapore (NUS) Aug 2026 - Dec 2027 (expected)
+National University of Singapore (NUS) Aug 2026 – Dec 2027
 MSc in Artificial Intelligence for Science Singapore
-Coursework: Machine Learning, Deep Learning, AI for Optics, Inverse Design of Photonic Structures
-IIIT Bhubaneswar Dec 2020 - Jun 2024
-BTech in Computer Engineering India; Top 10 in cohort; Merit Scholarship
+• Relevant Study Areas: Machine Learning, Artificial Intelligence, Deep Learning, AI for Optics
+International Institute of Information Technology (IIIT), Bhubaneswar Dec 2020 – Jun 2024
+Bachelor of Technology in Computer Engineering India
+• (Top 10 in cohort)
+• Merit Scholarship Recipient and Top Scorer in Mathematics
+
+PUBLICATION
+Weed Identification using Deep Learning and Meta-Heuristic Algorithms Dec 2024
+IEEE International Conference on Communication, Control and Intelligent Systems (CCIS)
+• Achieved 96.57% classification accuracy.
 
 WORK EXPERIENCE
-Dell Technologies — Software Engineer 2 Apr 2025 - Jul 2026
-• Developed ML-powered production log analysis, reducing diagnosis time by 80%.
-Dell Technologies — Software Engineer 1 Aug 2024 - Mar 2025
-• Built Spring Boot microservices using Kafka.
-Dell Technologies — Software Development Engineer Intern Jan 2024 - May 2024
-• Built a Markdown editor with live preview.
-
-PUBLICATION AND SCIENTIFIC AI
-Weed Identification using Deep Learning and Meta-Heuristic Algorithms — IEEE CCIS 2024
-• Reported 96.57% classification accuracy.
-• NUS ML Applications coursework: studied Raman spectroscopy, butterfly-wing data and materials.
-• AI for Optics coursework: studied inverse design of photonic structures.
-
-TECHNICAL PROJECTS
-ProBuddy — AI-Powered Applicant Assistance Platform
-• Built a multi-agent system with FastAPI and LangChain.
-SciLab — Interactive Physics and Chemistry Simulator
-• Developed a TypeScript 2D rigid-body physics engine.
+Software Engineer 2 Apr 2025 – Jul 2026
+Dell Technologies, Bangalore, India
+Tech Stack: Java, Spring Boot, Python, React, Kafka, Redis, Kubernetes
+• Designed an ML-powered production log analysis system, reducing incident diagnosis time by 80%.
+Software Engineer 1 Aug 2024 – Mar 2025
+Dell Technologies, Hyderabad, India
+Tech Stack: Java, Spring Boot, Python, React, Kafka, Redis
+• Built scalable event-driven Spring Boot microservices using Kafka.
+Software Development Engineer Intern Jan 2024 – May 2024
+Dell Technologies, Hyderabad, India
+Tech Stack: Java, Spring Boot, Angular, REST APIs, PCF, Git
+• Developed the What's New feature and a Markdown editor with live preview.
+Undergraduate Intern May 2023 – Jul 2023
+Dell Technologies, Hyderabad, India
+Tech Stack: Node.js, Angular, Shell Scripting, PCF
+• Reduced manual operational effort by 40% through frontend and backend optimizations.
 
 TECHNICAL SKILLS
-Languages: Python, Java, C++, JavaScript/TypeScript, SQL
-AI/ML: PyTorch, TensorFlow, scikit-learn, Pandas, NumPy, LangChain, OpenCV
-Backend/Cloud: Spring Boot, FastAPI, Kafka, Redis, REST APIs, Docker, Kubernetes, GitLab CI/CD, Splunk
+Programming                Python, Java, C++, JavaScript/TypeScript, SQL
+AI / ML                    Pandas, NumPy, PyTorch, Scikit-Learn, TensorFlow, Hugging Face
+Data / Backend             Spring Boot, FastAPI, Flask, Node.js, REST APIs, Kafka, Redis
+Frontend                   React.js, Next.js, Angular, TypeScript
+Cloud / DevOps             Docker, Kubernetes, Git, GitLab CI/CD, OpenTelemetry, Splunk, Linux, HashiCorp Vault
+Databases                  PostgreSQL, SQLite
 
-AWARDS
-Dell Hack2Hire — First Prize; Dell Tech Quiz — First Prize
+TECHNICAL PROJECTS
+ProBuddy: AI-Powered Applicant Assistance Platform Live Demo
+Python, FastAPI, LangChain, ChromaDB, Angular
+• Architected a multi-agent AI system comprising Resume Analyzer, Interview Coach, and Career Coach agents.
+SciLab: Interactive Physics & Chemistry Simulator Live Demo
+TypeScript, Canvas 2D, Vite
+• Developed a custom 2D rigid-body physics engine.
+Detecto: Code Plagiarism Detection Engine Live Demo
+Python, Flask, React, NLTK
+• Developed a full-stack code similarity engine.
+
+AWARDS & LEADERSHIP
+Awards
+Dell Hack2Hire — First Prize
+Dell Tech Quiz — First Prize
+TCS CodeVita Season 10 — Global Rank 2020 among 100K+ participants
+Leadership
+Google Developer Student Club and Programming Society, IIIT Bhubaneswar — Organized technical workshops.
 """
 
 class StructuredResumeFactsTests(unittest.TestCase):
-    def test_extracts_both_degrees_and_month_year_dates(self):
-        facts = extract_structured_resume_facts(SAMPLE, "master_resume.pdf")
-        education = [f for f in facts if f["category"] == "education"]
+    def facts(self):
+        return extract_structured_resume_facts(SAMPLE, "master_resume.pdf")
+
+    def test_extracts_both_degrees_and_dates(self):
+        education = [f for f in self.facts() if f["category"] == "education"]
         self.assertEqual(len(education), 2)
-        self.assertTrue(any("Aug 2026" in f["value"] and "Dec 2027" in f["value"] for f in education))
-        self.assertTrue(any("Dec 2020" in f["value"] and "Jun 2024" in f["value"] for f in education))
+        self.assertTrue(any("National University" in f["field"] and "Aug 2026" in f["value"] for f in education))
+        self.assertTrue(any("International Institute" in f["field"] and "Dec 2020" in f["value"] for f in education))
 
-    def test_extracts_three_roles_from_this_resume_without_inventing_a_fourth(self):
-        facts = extract_structured_resume_facts(SAMPLE, "master_resume.pdf")
-        employment = [f for f in facts if f["category"] == "employment"]
-        self.assertEqual(len(employment), 3)
-        self.assertTrue(any(f["field"] == "Software Engineer 2" for f in employment))
-        self.assertTrue(any(f["field"] == "Software Engineer 1" for f in employment))
-        self.assertTrue(any(f["field"] == "Software Development Engineer Intern" for f in employment))
+    def test_extracts_all_four_dell_roles_as_separate_records(self):
+        employment = [f for f in self.facts() if f["category"] == "employment"]
+        self.assertEqual(len(employment), 4)
+        expected = {"Software Engineer 2", "Software Engineer 1",
+                    "Software Development Engineer Intern", "Undergraduate Intern"}
+        self.assertEqual({f["field"] for f in employment}, expected)
+        self.assertTrue(all("Dell Technologies" in f["value"] for f in employment))
+        self.assertTrue(all(len(f["evidence"]) < 1800 for f in employment))
 
-    def test_every_fact_has_exact_source_evidence(self):
-        facts = extract_structured_resume_facts(SAMPLE, "master_resume.pdf")
-        self.assertGreaterEqual(len(facts), 12)
-        for fact in facts:
+    def test_each_fact_has_exact_source_evidence(self):
+        for fact in self.facts():
             self.assertIn(fact["evidence"], SAMPLE)
             self.assertEqual(fact["source"], "master_resume.pdf")
 
-    def test_extracts_publication_projects_skills_and_awards(self):
-        facts = extract_structured_resume_facts(SAMPLE, "master_resume.pdf")
-        categories = {fact["category"] for fact in facts}
-        self.assertTrue({"publication", "project", "skills", "award"}.issubset(categories))
-        self.assertTrue(any(f["field"] == "ProBuddy" for f in facts))
-        self.assertTrue(any(f["field"] == "SciLab" for f in facts))
+    def test_extracts_publication_metric_projects_skills_awards_and_leadership(self):
+        facts = self.facts()
+        categories = {f["category"] for f in facts}
+        self.assertTrue({"publication", "publication_metric", "project", "skills", "award", "leadership"}.issubset(categories))
+        projects = {f["field"] for f in facts if f["category"] == "project"}
+        self.assertEqual(projects, {"ProBuddy", "SciLab", "Detecto"})
+        awards = [f for f in facts if f["category"] == "award"]
+        self.assertEqual(len(awards), 3)
 
-    def test_deterministic_profile_survives_qwen_chunk_failure(self):
+    def test_project_records_are_not_merged_together(self):
+        projects = [f for f in self.facts() if f["category"] == "project"]
+        for fact in projects:
+            self.assertNotIn("SciLab:", fact["evidence"] if fact["field"] == "ProBuddy" else "")
+            self.assertLess(len(fact["evidence"]), 600)
+
+    def test_deterministic_profile_survives_qwen_failure(self):
         import tempfile
         from pathlib import Path
         from unittest.mock import patch
         from resume_intelligence import build_profile
         from local_llm import OllamaError
         class BrokenLLM:
-            model = 'broken-test-model'
+            model = "broken-test-model"
             def chat_json(self, system, prompt, schema):
-                raise OllamaError('simulated model failure')
+                raise OllamaError("simulated model failure")
         with tempfile.TemporaryDirectory() as tmp:
-            pdf = Path(tmp) / 'master_resume.pdf'
-            pdf.write_bytes(b'%PDF-test')
-            target = Path(tmp) / 'candidate_profile.json'
-            with patch('resume_intelligence.extract_resume_text', return_value=SAMPLE):
+            pdf = Path(tmp) / "master_resume.pdf"
+            pdf.write_bytes(b"%PDF-test")
+            target = Path(tmp) / "candidate_profile.json"
+            with patch("resume_intelligence.extract_resume_text", return_value=SAMPLE):
                 profile = build_profile(pdf, target, llm=BrokenLLM())
-            self.assertGreaterEqual(len(profile['facts']), 12)
-            self.assertEqual(profile['llm_chunks_failed'], 1)
+            self.assertGreaterEqual(len(profile["facts"]), 20)
+            self.assertEqual(profile["llm_chunks_failed"], 1)
+            self.assertEqual(sum(f["category"] == "employment" for f in profile["facts"]), 4)
             self.assertTrue(target.is_file())
 
 if __name__ == "__main__":
