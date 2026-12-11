@@ -79,6 +79,8 @@ def discover(provider, board, company, market, limit=100):
 
 def discover_batch(config_path=None, limit_per_board=100):
     """Discover from each explicitly verified public ATS board in a local registry."""
+    if limit_per_board < 1 or limit_per_board > 500:
+        raise ValueError("Limit per board must be between 1 and 500.")
     from job_discovery import load_board_config
     config = Path(config_path) if config_path else ROOT / "data" / "ats_boards.csv"
     if not config.is_absolute():
