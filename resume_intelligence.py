@@ -60,7 +60,7 @@ def extract_structured_resume_facts(raw, source_name):
     def joined(start, end):
         return "\n".join(lines[start:end]).strip()
     # Contact information
-    for field, pattern in [("email", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"), ("phone", r"\\+65\\s*\\d{4}\\s*\\d{4}")]:
+    for field, pattern in [("email", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), ("phone", r"\+65\s*\d{4}\s*\d{4}")]:
         match = re.search(pattern, raw)
         if match:
             add("contact", field, match.group(0), match.group(0))
@@ -74,7 +74,7 @@ def extract_structured_resume_facts(raw, source_name):
             block = joined(idx, stop)
             institution_line = lines[idx].strip()
             degree = next((line.strip() for line in lines[idx + 1:stop] if "MSc in" in line or "Master" in line or "Bachelor of Technology" in line or "BTech" in line), "")
-            dates = re.search(r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+20\\d{2}\\s*[–-]\\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+20\\d{2}", institution_line)
+            dates = re.search(r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+20\d{2}\s*[–-]\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+20\d{2}", institution_line)
             if degree and dates:
                 add("education", institution_line.split("  ")[0].strip(), degree + " | " + dates.group(0), block)
             # Preserve separately relevant study areas/scholarships only when text explicitly states them.
@@ -84,7 +84,7 @@ def extract_structured_resume_facts(raw, source_name):
                     add("education_detail", label.rstrip(":"), line, line)
     # Employment: role heading, employer/location line and all following text until next role.
     wb = bounds("WORK EXPERIENCE", "TECHNICAL SKILLS")
-    role_re = re.compile(r"^\\s*(Software Engineer 2|Software Engineer 1|Software Development Engineer Intern|Undergraduate Intern)\\s+((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+20\\d{2}\\s*[–-]\\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+20\\d{2})\\s*$")
+    role_re = re.compile(r"^\s*(Software Engineer 2|Software Engineer 1|Software Development Engineer Intern|Undergraduate Intern)\s+((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+20\d{2}\s*[–-]\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+20\d{2})\s*$")
     if wb:
         start, end = wb
         headers = [(i, role_re.match(lines[i])) for i in range(start + 1, end) if role_re.match(lines[i])]
@@ -115,12 +115,12 @@ def extract_structured_resume_facts(raw, source_name):
         start, end = sb
         for i in range(start + 1, end):
             line = lines[i].strip()
-            match = re.match(r"^(Programming|AI\\s*/\\s*ML|Data\\s*/\\s*Backend|Frontend|Cloud\\s*/\\s*DevOps|Databases)\\s+(.+)$", line, re.I)
+            match = re.match(r"^(Programming|AI\s*/\s*ML|Data\s*/\s*Backend|Frontend|Cloud\s*/\s*DevOps|Databases)\s+(.+)$", line, re.I)
             if match:
-                add("skills", re.sub(r"\\s+", " ", match.group(1)), match.group(2).strip(), line)
+                add("skills", re.sub(r"\s+", " ", match.group(1)), match.group(2).strip(), line)
     # Projects: split by explicit project headings; each record contains only its own block.
     prb = bounds("TECHNICAL PROJECTS", "AWARDS & LEADERSHIP")
-    project_re = re.compile(r"^(ProBuddy: AI-Powered Applicant Assistance Platform|SciLab: Interactive Physics & Chemistry Simulator|Detecto: Code Plagiarism Detection Engine)\\s*(?:Live Demo)?\\s*$", re.I)
+    project_re = re.compile(r"^(ProBuddy: AI-Powered Applicant Assistance Platform|SciLab: Interactive Physics & Chemistry Simulator|Detecto: Code Plagiarism Detection Engine)\s*(?:Live Demo)?\s*$", re.I)
     if prb:
         start, end = prb
         headings = [(i, project_re.match(lines[i].strip())) for i in range(start + 1, end) if project_re.match(lines[i].strip())]
@@ -128,7 +128,7 @@ def extract_structured_resume_facts(raw, source_name):
             stop = headings[pos + 1][0] if pos + 1 < len(headings) else end
             block = joined(idx, stop)
             name = match.group(1).split(":")[0]
-            add("project", name, re.sub(r"\\s+", " ", block), block)
+            add("project", name, re.sub(r"\s+", " ", block), block)
     # Awards and leadership are separate atomic records.
     ab = bounds("AWARDS & LEADERSHIP", None)
     if ab:
@@ -136,7 +136,7 @@ def extract_structured_resume_facts(raw, source_name):
         for i in range(start + 1, end):
             line = lines[i].strip()
             if re.search(r"Dell Hack2Hire|Dell Tech Quiz|TCS CodeVita", line):
-                for award in re.findall(r"(Dell Hack2Hire\\s*[—-]\\s*First Prize|Dell Tech Quiz\\s*[—-]\\s*First Prize|TCS CodeVita Season 10\\s*[—-]\\s*Global Rank\\s*2020\\s*among\\s*100K\\+ participants)", line):
+                for award in re.findall(r"(Dell Hack2Hire\s*[—-]\s*First Prize|Dell Tech Quiz\s*[—-]\s*First Prize|TCS CodeVita Season 10\s*[—-]\s*Global Rank\s*2020\s*among\s*100K\+ participants)", line):
                     add("award", award.split("—")[0].split("-")[0].strip(), award, line)
             if "Google Developer Student Club" in line:
                 add("leadership", "Google Developer Student Club and Programming Society", line, line)
