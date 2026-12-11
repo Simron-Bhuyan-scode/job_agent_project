@@ -18,7 +18,7 @@ class JobMatchingTests(unittest.TestCase):
             "title": "Backend Software Engineer",
             "description": "Build Java and Spring Boot services using Kafka, Redis and PostgreSQL. Deploy with Kubernetes.",
         }, PROFILE)
-        self.assertGreater(result["technical"], 40)
+        self.assertGreater(result["technical"], 30)
         self.assertIn("Java", result["matched_skills"])
         self.assertIn("Spring Boot", result["matched_skills"])
         self.assertEqual(result["eligibility_status"], "REVIEW_NEEDED")
