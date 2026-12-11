@@ -155,24 +155,24 @@ def extract_structured_resume_facts(raw, source_name):
             re.sub(r"\s+", " ", leadership.group(0)), leadership.group(0))
     # Skills: direct matching within the exact PDF section; skill headings are rows
     # with two or more spaces between label and value in the source PDF.
-    skills_heading = re.search(r"TECHNICAL\\s+SKILLS", raw, re.I)
-    projects_heading = re.search(r"TECHNICAL\\s+PROJECTS", raw, re.I)
+    skills_heading = re.search(r"TECHNICAL\s+SKILLS", raw, re.I)
+    projects_heading = re.search(r"TECHNICAL\s+PROJECTS", raw, re.I)
     if skills_heading:
         section_end = projects_heading.start() if projects_heading and projects_heading.start() > skills_heading.end() else len(raw)
         skills_text = raw[skills_heading.end():section_end]
         skill_rows = [
             ("Programming", r"Programming"),
-            ("AI / ML", r"AI\\s*/\\s*ML"),
-            ("Data / Backend", r"Data\\s*/\\s*Backend"),
+            ("AI / ML", r"AI\s*/\s*ML"),
+            ("Data / Backend", r"Data\s*/\s*Backend"),
             ("Frontend", r"Frontend"),
-            ("Cloud / DevOps", r"Cloud\\s*/\\s*DevOps"),
+            ("Cloud / DevOps", r"Cloud\s*/\s*DevOps"),
             ("Databases", r"Databases"),
         ]
         for label, heading_pattern in skill_rows:
-            pattern = r"(?im)^[ \\t]*" + heading_pattern + r"[ \\t]{2,}([^\\r\\n]+)"
+            pattern = r"(?im)^[ \t]*" + heading_pattern + r"[ \t]{2,}([^\r\n]+)"
             match = re.search(pattern, skills_text)
             if match:
-                value = re.sub(r"\\s+", " ", match.group(1)).strip(" ,;")
+                value = re.sub(r"\s+", " ", match.group(1)).strip(" ,;")
                 evidence = match.group(0).strip()
                 if value and not value.casefold().startswith(("society", "and backend", "and frontend", "organized", "organised")):
                     add("skills", label, value, evidence)
