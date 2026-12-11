@@ -121,8 +121,8 @@ def rank_jobs(jobs, profile, market=None, minimum_score=0, limit=50):
         results.append((job, result))
     # Put reviewable jobs before blocked jobs at the same technical score.
     results.sort(key=lambda pair: (
-        -pair[1]["technical"],
         pair[1]["eligibility_status"] == "BLOCKED",
+        -pair[1]["technical"],
         int(pair[0].get("id", 0) or 0),
     ))
     return results[:limit]
