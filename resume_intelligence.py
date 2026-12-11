@@ -153,32 +153,28 @@ def extract_structured_resume_facts(raw, source_name):
     if leadership:
         add("leadership", "Google Developer Student Club and Programming Society",
             re.sub(r"\s+", " ", leadership.group(0)), leadership.group(0))
-    # Skills: use raw section offsets and multiline label boundaries because PDF text
-    # extraction may preserve columns but vary line breaks between the label and values.
-    skills_start = compact_span("TECHNICAL SKILLS")
-    projects_start = compact_span("TECHNICAL PROJECTS")
-    if skills_start:
-        section_start = skills_start[1]
-        section_end = projects_start[0] if projects_start and projects_start[0] > section_start else len(raw)
-        skills_text = raw[section_start:section_end]
-        labels = [
+    # Skills: direct matching within the exact PDF section; skill headings are rows
+    # with two or more spaces between label and value in the source PDF.
+    skills_heading = re.search(r"TECHNICAL\\s+SKILLS", raw, re.I)
+    projects_heading = re.search(r"TECHNICAL\\s+PROJECTS", raw, re.I)
+    if skills_heading:
+        section_end = projects_heading.start() if projects_heading and projects_heading.start() > skills_heading.end() else len(raw)
+        skills_text = raw[skills_heading.end():section_end]
+        skill_rows = [
             ("Programming", r"Programming"),
-            ("AI / ML", r"AI\s*/\s*ML"),
-            ("Data / Backend", r"Data\s*/\s*Backend"),
+            ("AI / ML", r"AI\\s*/\\s*ML"),
+            ("Data / Backend", r"Data\\s*/\\s*Backend"),
             ("Frontend", r"Frontend"),
-            ("Cloud / DevOps", r"Cloud\s*/\s*DevOps"),
+            ("Cloud / DevOps", r"Cloud\\s*/\\s*DevOps"),
             ("Databases", r"Databases"),
         ]
-        for idx, (label, label_pattern) in enumerate(labels):
-            next_patterns = [p for _, p in labels[idx + 1:]]
-            lookahead = r"(?=^\s*(?:" + "|".join(next_patterns) + r")\s+|\Z)" if next_patterns else r"(?=\Z)"
-            pattern = r"(?ims)^\s*" + label_pattern + r"(?!\s+Society\b)\s+(.+?)" + lookahead
+        for label, heading_pattern in skill_rows:
+            pattern = r"(?im)^[ \\t]*" + heading_pattern + r"[ \\t]{2,}([^\\r\\n]+)"
             match = re.search(pattern, skills_text)
             if match:
+                value = re.sub(r"\\s+", " ", match.group(1)).strip(" ,;")
                 evidence = match.group(0).strip()
-                value = re.sub(r"\s+", " ", match.group(1)).strip(" ,;")
-                invalid_prefixes = ("society", "and backend", "and frontend", "organized", "organised")
-                if value and not value.casefold().startswith(invalid_prefixes) and len(value) <= 500:
+                if value and not value.casefold().startswith(("society", "and backend", "and frontend", "organized", "organised")):
                     add("skills", label, value, evidence)
     # Fallback: extract name only from the opening lines; never infer legal-name fields.
     for line in lines[:8]:
