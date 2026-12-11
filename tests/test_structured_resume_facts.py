@@ -70,5 +70,25 @@ class StructuredResumeFactsTests(unittest.TestCase):
         self.assertTrue(any(f["field"] == "ProBuddy" for f in facts))
         self.assertTrue(any(f["field"] == "SciLab" for f in facts))
 
+    def test_deterministic_profile_survives_qwen_chunk_failure(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from resume_intelligence import build_profile
+        from local_llm import OllamaError
+        class BrokenLLM:
+            model = 'broken-test-model'
+            def chat_json(self, system, prompt, schema):
+                raise OllamaError('simulated model failure')
+        with tempfile.TemporaryDirectory() as tmp:
+            pdf = Path(tmp) / 'master_resume.pdf'
+            pdf.write_bytes(b'%PDF-test')
+            target = Path(tmp) / 'candidate_profile.json'
+            with patch('resume_intelligence.extract_resume_text', return_value=SAMPLE):
+                profile = build_profile(pdf, target, llm=BrokenLLM())
+            self.assertGreaterEqual(len(profile['facts']), 12)
+            self.assertEqual(profile['llm_chunks_failed'], 1)
+            self.assertTrue(target.is_file())
+
 if __name__ == "__main__":
     unittest.main()
