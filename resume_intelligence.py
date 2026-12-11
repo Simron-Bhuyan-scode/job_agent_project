@@ -102,11 +102,11 @@ def extract_structured_resume_facts(raw, source_name):
     pub_title = "Weed Identification using Deep Learning and Meta-Heuristic Algorithms"
     pub_start = raw.find(pub_title)
     if pub_start >= 0:
-        work_start = re.search(r"(?i)WORK\\s+EXPERIENCE", raw[pub_start:])
+        work_start = re.search(r"(?i)WORK\s+EXPERIENCE", raw[pub_start:])
         pub_end = pub_start + work_start.start() if work_start else min(len(raw), pub_start + 1800)
         pub_block = raw[pub_start:pub_end].strip()
         add("publication", "IEEE CCIS 2024", pub_title, pub_block)
-        metric = re.search(r"96\\.57\\s*%", pub_block)
+        metric = re.search(r"96\.57\s*%", pub_block)
         if metric:
             add("publication_metric", "classification_accuracy", "96.57%", metric.group(0))
     # Project records: explicitly bound each named project by the next known project or awards heading.
@@ -121,7 +121,7 @@ def extract_structured_resume_facts(raw, source_name):
         if match:
             found_projects.append((match.start(), short_name, title))
     found_projects.sort()
-    awards_match = re.search(r"A\\s*W\\s*A\\s*R\\s*D\\s*S\\s*&\\s*L\\s*E\\s*A\\s*D\\s*E\\s*R\\s*S\\s*H\\s*I\\s*P", raw, re.I)
+    awards_match = re.search(r"A\s*W\s*A\s*R\s*D\s*S\s*&\s*L\s*E\s*A\s*D\s*E\s*R\s*S\s*H\s*I\s*P", raw, re.I)
     for pos, (start_pos, short_name, title) in enumerate(found_projects):
         next_project = found_projects[pos + 1][0] if pos + 1 < len(found_projects) else len(raw)
         stop = min(next_project, awards_match.start() if awards_match and awards_match.start() > start_pos else len(raw))
@@ -130,25 +130,25 @@ def extract_structured_resume_facts(raw, source_name):
         add("project", short_name, title, block)
     # Awards: detect each named award independently despite PDF column-spacing artefacts.
     award_patterns = [
-        ("Dell Hack2Hire", r"Dell\\s+Hack2Hire\\s*[—-]\\s*First\\s+Prize"),
-        ("Dell Tech Quiz", r"Dell\\s+Tech\\s+Quiz\\s*[—-]\\s*First\\s+Prize"),
-        ("TCS CodeVita Season 10", r"TCS\\s+CodeVita\\s+Season\\s+10\\s*[—-]\\s*Global\\s+Rank\\s*2020\\s+among\\s+100K\\+\\s+participants"),
+        ("Dell Hack2Hire", r"Dell\s+Hack2Hire\s*[—-]\s*First\s+Prize"),
+        ("Dell Tech Quiz", r"Dell\s+Tech\s+Quiz\s*[—-]\s*First\s+Prize"),
+        ("TCS CodeVita Season 10", r"TCS\s+CodeVita\s+Season\s+10\s*[—-]\s*Global\s+Rank\s*2020\s+among\s+100K\+\s+participants"),
     ]
     for field, pattern in award_patterns:
         match = re.search(pattern, raw, re.I)
         if match:
-            add("award", field, re.sub(r"\\s+", " ", match.group(0)), match.group(0))
+            add("award", field, re.sub(r"\s+", " ", match.group(0)), match.group(0))
     leadership = re.search(r"Google Developer Student Club and Programming Society, IIIT Bhubaneswar.{0,300}", raw, re.I | re.S)
     if leadership:
         add("leadership", "Google Developer Student Club and Programming Society",
-            re.sub(r"\\s+", " ", leadership.group(0)), leadership.group(0))
+            re.sub(r"\s+", " ", leadership.group(0)), leadership.group(0))
     # Skills: line layout varies by PDF font; read known labels with a same-line capture.
     skill_labels = ["Programming", "AI / ML", "Data / Backend", "Frontend", "Cloud / DevOps", "Databases"]
     for label in skill_labels:
-        pattern = re.escape(label).replace(r"\\ ", r"\\s+") + r"\\s+([^\\n]{2,350})"
+        pattern = re.escape(label).replace(r"\ ", r"\s+") + r"\s+([^\n]{2,350})"
         match = re.search(pattern, raw, re.I)
         if match:
-            add("skills", label, re.sub(r"\\s+", " ", match.group(1)).strip(), match.group(0))
+            add("skills", label, re.sub(r"\s+", " ", match.group(1)).strip(), match.group(0))
     # Fallback: extract name only from the opening lines; never infer legal-name fields.
     for line in lines[:8]:
         if line.strip() == "Simron Bhuyan":
