@@ -98,48 +98,57 @@ def extract_structured_resume_facts(raw, source_name):
             if employer:
                 value += " | " + employer.replace("Dell Technologies,", "").strip()
             add("employment", role, value, block)
-    # Publication as its own record, retaining the supporting abstract/details.
-    pb = bounds("PUBLICATION", "WORK EXPERIENCE")
-    if pb:
-        start, end = pb
-        block = joined(start + 1, end)
-        title = next((x.strip() for x in lines[start + 1:end] if "Weed Identification using Deep Learning" in x), "")
-        if title:
-            add("publication", "IEEE CCIS 2024", title, block)
-        for line in lines[start + 1:end]:
-            if "96.57%" in line:
-                add("publication_metric", "classification_accuracy", "96.57%", line.strip())
-    # Skills: each row is a separate group; tolerate PDF column spacing/line wrapping.
-    sb = bounds("TECHNICAL SKILLS", "TECHNICAL PROJECTS")
-    if sb:
-        start, end = sb
-        for i in range(start + 1, end):
-            line = lines[i].strip()
-            match = re.match(r"^(Programming|AI\s*/\s*ML|Data\s*/\s*Backend|Frontend|Cloud\s*/\s*DevOps|Databases)\s+(.+)$", line, re.I)
-            if match:
-                add("skills", re.sub(r"\s+", " ", match.group(1)), match.group(2).strip(), line)
-    # Projects: split by explicit project headings; each record contains only its own block.
-    prb = bounds("TECHNICAL PROJECTS", "AWARDS & LEADERSHIP")
-    project_re = re.compile(r"^(ProBuddy: AI-Powered Applicant Assistance Platform|SciLab: Interactive Physics & Chemistry Simulator|Detecto: Code Plagiarism Detection Engine)\s*(?:Live Demo)?\s*$", re.I)
-    if prb:
-        start, end = prb
-        headings = [(i, project_re.match(lines[i].strip())) for i in range(start + 1, end) if project_re.match(lines[i].strip())]
-        for pos, (idx, match) in enumerate(headings):
-            stop = headings[pos + 1][0] if pos + 1 < len(headings) else end
-            block = joined(idx, stop)
-            name = match.group(1).split(":")[0]
-            add("project", name, re.sub(r"\s+", " ", block), block)
-    # Awards and leadership are separate atomic records.
-    ab = bounds("AWARDS & LEADERSHIP", None)
-    if ab:
-        start, end = ab
-        for i in range(start + 1, end):
-            line = lines[i].strip()
-            if re.search(r"Dell Hack2Hire|Dell Tech Quiz|TCS CodeVita", line):
-                for award in re.findall(r"(Dell Hack2Hire\s*[—-]\s*First Prize|Dell Tech Quiz\s*[—-]\s*First Prize|TCS CodeVita Season 10\s*[—-]\s*Global Rank\s*2020\s*among\s*100K\+ participants)", line):
-                    add("award", award.split("—")[0].split("-")[0].strip(), award, line)
-            if "Google Developer Student Club" in line:
-                add("leadership", "Google Developer Student Club and Programming Society", line, line)
+    # Publication: locate by title text because PDF extraction can split the heading across lines.
+    pub_title = "Weed Identification using Deep Learning and Meta-Heuristic Algorithms"
+    pub_start = raw.find(pub_title)
+    if pub_start >= 0:
+        work_start = re.search(r"(?i)WORK\\s+EXPERIENCE", raw[pub_start:])
+        pub_end = pub_start + work_start.start() if work_start else min(len(raw), pub_start + 1800)
+        pub_block = raw[pub_start:pub_end].strip()
+        add("publication", "IEEE CCIS 2024", pub_title, pub_block)
+        metric = re.search(r"96\\.57\\s*%", pub_block)
+        if metric:
+            add("publication_metric", "classification_accuracy", "96.57%", metric.group(0))
+    # Project records: explicitly bound each named project by the next known project or awards heading.
+    project_names = [
+        ("ProBuddy", "ProBuddy: AI-Powered Applicant Assistance Platform"),
+        ("SciLab", "SciLab: Interactive Physics & Chemistry Simulator"),
+        ("Detecto", "Detecto: Code Plagiarism Detection Engine"),
+    ]
+    found_projects = []
+    for short_name, title in project_names:
+        match = re.search(re.escape(title), raw, re.I)
+        if match:
+            found_projects.append((match.start(), short_name, title))
+    found_projects.sort()
+    awards_match = re.search(r"A\\s*W\\s*A\\s*R\\s*D\\s*S\\s*&\\s*L\\s*E\\s*A\\s*D\\s*E\\s*R\\s*S\\s*H\\s*I\\s*P", raw, re.I)
+    for pos, (start_pos, short_name, title) in enumerate(found_projects):
+        next_project = found_projects[pos + 1][0] if pos + 1 < len(found_projects) else len(raw)
+        stop = min(next_project, awards_match.start() if awards_match and awards_match.start() > start_pos else len(raw))
+        block = raw[start_pos:stop].strip()
+        # Limit only at the next named section; do not merge neighbouring projects.
+        add("project", short_name, title, block)
+    # Awards: detect each named award independently despite PDF column-spacing artefacts.
+    award_patterns = [
+        ("Dell Hack2Hire", r"Dell\\s+Hack2Hire\\s*[—-]\\s*First\\s+Prize"),
+        ("Dell Tech Quiz", r"Dell\\s+Tech\\s+Quiz\\s*[—-]\\s*First\\s+Prize"),
+        ("TCS CodeVita Season 10", r"TCS\\s+CodeVita\\s+Season\\s+10\\s*[—-]\\s*Global\\s+Rank\\s*2020\\s+among\\s+100K\\+\\s+participants"),
+    ]
+    for field, pattern in award_patterns:
+        match = re.search(pattern, raw, re.I)
+        if match:
+            add("award", field, re.sub(r"\\s+", " ", match.group(0)), match.group(0))
+    leadership = re.search(r"Google Developer Student Club and Programming Society, IIIT Bhubaneswar.{0,300}", raw, re.I | re.S)
+    if leadership:
+        add("leadership", "Google Developer Student Club and Programming Society",
+            re.sub(r"\\s+", " ", leadership.group(0)), leadership.group(0))
+    # Skills: line layout varies by PDF font; read known labels with a same-line capture.
+    skill_labels = ["Programming", "AI / ML", "Data / Backend", "Frontend", "Cloud / DevOps", "Databases"]
+    for label in skill_labels:
+        pattern = re.escape(label).replace(r"\\ ", r"\\s+") + r"\\s+([^\\n]{2,350})"
+        match = re.search(pattern, raw, re.I)
+        if match:
+            add("skills", label, re.sub(r"\\s+", " ", match.group(1)).strip(), match.group(0))
     # Fallback: extract name only from the opening lines; never infer legal-name fields.
     for line in lines[:8]:
         if line.strip() == "Simron Bhuyan":
