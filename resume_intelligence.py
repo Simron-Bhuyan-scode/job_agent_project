@@ -38,7 +38,8 @@ def split_resume_chunks(text, max_chars=3500):
     return chunks
 
 def extract_structured_resume_facts(raw, source_name):
-    """Extract labelled sections deterministically; each evidence value is source text."""
+    """Parse the actual resume section layout into separate facts with exact evidence."""
+    lines = raw.splitlines()
     facts = []
     def add(category, field, value, evidence):
         evidence = evidence.strip()
@@ -49,66 +50,101 @@ def extract_structured_resume_facts(raw, source_name):
         if any((x["category"].casefold(), x["field"].casefold(), x["value"].casefold()) == key for x in facts):
             return
         facts.append({"category": category, "field": field, "value": value, "evidence": evidence, "source": source_name})
-    lines = raw.splitlines()
-    # Contact facts
-    for label, pattern in [("email", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), ("phone", r"\+65\s*\d{4}\s*\d{4}")]:
-        m = re.search(pattern, raw)
-        if m:
-            add("contact", label, m.group(0), m.group(0))
-    # Education: retain exact source lines around each institution.
-    for institution, degree, date_start, date_end in [
-        ("National University of Singapore (NUS)", "MSc in Artificial Intelligence for Science", "Aug 2026", "Dec 2027"),
-        ("IIIT Bhubaneswar", "BTech in Computer Engineering", "Dec 2020", "Jun 2024"),
-    ]:
-        idx = next((i for i, line in enumerate(lines) if institution in line), None)
-        if idx is None:
-            continue
-        block_lines = lines[idx:min(idx + 4, len(lines))]
-        evidence = "\n".join(block_lines).strip()
-        if degree in evidence and date_start in evidence and date_end in evidence:
-            add("education", institution, degree + " | " + date_start + " – " + date_end, evidence)
-    # Employment role sections: this master resume has exactly three Dell roles.
-    role_names = ["Software Engineer 2", "Software Engineer 1", "Software Development Engineer Intern"]
-    role_indexes = [(i, role) for i, line in enumerate(lines) for role in role_names if line.startswith("Dell Technologies") and role in line]
-    for pos, (idx, role) in enumerate(role_indexes):
-        end = role_indexes[pos + 1][0] if pos + 1 < len(role_indexes) else len(lines)
-        for heading in ("PUBLICATION AND SCIENTIFIC AI", "TECHNICAL PROJECTS", "TECHNICAL SKILLS", "AWARDS"):
-            heading_idx = next((i for i in range(idx + 1, end) if lines[i].strip() == heading), None)
-            if heading_idx is not None:
-                end = min(end, heading_idx)
-        block = "\n".join(lines[idx:end]).strip()
-        header = lines[idx].strip()
-        add("employment", role, header, block)
-    # Publication/coursework block
-    def get_section(start, end=None):
+    def bounds(start, end=None):
         try:
-            i = next(i for i, line in enumerate(lines) if line.strip() == start)
+            i = next(i for i, line in enumerate(lines) if line.strip().upper() == start)
         except StopIteration:
-            return ""
-        j = next((j for j in range(i + 1, len(lines)) if end and lines[j].strip() == end), len(lines))
-        return "\n".join(lines[i:j]).strip()
-    publication = get_section("PUBLICATION AND SCIENTIFIC AI", "TECHNICAL PROJECTS")
-    if publication:
-        add("publication", "IEEE CCIS 2024", "Weed Identification using Deep Learning and Meta-Heuristic Algorithms", publication)
-        for label in ("NUS ML Applications coursework", "AI for Optics coursework"):
-            start = publication.find(label)
-            if start >= 0:
-                excerpt = publication[start:].splitlines()[0]
-                add("coursework", label, excerpt, excerpt)
-    projects = get_section("TECHNICAL PROJECTS", "TECHNICAL SKILLS")
-    for name in ("ProBuddy", "SciLab"):
-        idx = projects.find(name)
-        if idx >= 0:
-            block = projects[idx:].split("\n\n", 1)[0].strip()
-            add("project", name, re.sub(r"\s+", " ", block), block)
-    skills = get_section("TECHNICAL SKILLS", "AWARDS")
-    for line in skills.splitlines():
-        if ":" in line:
-            label, value = line.split(":", 1)
-            add("skills", label.strip(), value.strip(), line)
-    awards = get_section("AWARDS")
-    if awards:
-        add("award", "Awards", re.sub(r"\s+", " ", awards), awards)
+            return None
+        j = next((j for j in range(i + 1, len(lines)) if end and lines[j].strip().upper() == end), len(lines))
+        return i, j
+    def joined(start, end):
+        return "\n".join(lines[start:end]).strip()
+    # Contact information
+    for field, pattern in [("email", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"), ("phone", r"\\+65\\s*\\d{4}\\s*\\d{4}")]:
+        match = re.search(pattern, raw)
+        if match:
+            add("contact", field, match.group(0), match.group(0))
+    # Education: each institution header through the next institution/header boundary.
+    eb = bounds("EDUCATION", "PUBLICATION")
+    if eb:
+        start, end = eb
+        institution_indexes = [i for i in range(start + 1, end) if ("National University of Singapore" in lines[i] or "International Institute of Information Technology" in lines[i] or "IIIT" in lines[i])]
+        for pos, idx in enumerate(institution_indexes):
+            stop = institution_indexes[pos + 1] if pos + 1 < len(institution_indexes) else end
+            block = joined(idx, stop)
+            institution_line = lines[idx].strip()
+            degree = next((line.strip() for line in lines[idx + 1:stop] if "MSc in" in line or "Master" in line or "Bachelor of Technology" in line or "BTech" in line), "")
+            dates = re.search(r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+20\\d{2}\\s*[–-]\\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+20\\d{2}", institution_line)
+            if degree and dates:
+                add("education", institution_line.split("  ")[0].strip(), degree + " | " + dates.group(0), block)
+            # Preserve separately relevant study areas/scholarships only when text explicitly states them.
+            for label in ("Relevant Study Areas:", "Relevant Coursework:", "Merit Scholarship Recipient", "Top 10 in cohort"):
+                line = next((x.strip() for x in lines[idx:stop] if label in x), None)
+                if line:
+                    add("education_detail", label.rstrip(":"), line, line)
+    # Employment: role heading, employer/location line and all following text until next role.
+    wb = bounds("WORK EXPERIENCE", "TECHNICAL SKILLS")
+    role_re = re.compile(r"^\\s*(Software Engineer 2|Software Engineer 1|Software Development Engineer Intern|Undergraduate Intern)\\s+((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+20\\d{2}\\s*[–-]\\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+20\\d{2})\\s*$")
+    if wb:
+        start, end = wb
+        headers = [(i, role_re.match(lines[i])) for i in range(start + 1, end) if role_re.match(lines[i])]
+        for pos, (idx, match) in enumerate(headers):
+            stop = headers[pos + 1][0] if pos + 1 < len(headers) else end
+            block = joined(idx, stop)
+            employer = next((x.strip() for x in lines[idx + 1:stop] if "Dell Technologies" in x), "")
+            role = match.group(1)
+            dates = match.group(2)
+            value = "Dell Technologies | " + role + " | " + dates
+            if employer:
+                value += " | " + employer.replace("Dell Technologies,", "").strip()
+            add("employment", role, value, block)
+    # Publication as its own record, retaining the supporting abstract/details.
+    pb = bounds("PUBLICATION", "WORK EXPERIENCE")
+    if pb:
+        start, end = pb
+        block = joined(start + 1, end)
+        title = next((x.strip() for x in lines[start + 1:end] if "Weed Identification using Deep Learning" in x), "")
+        if title:
+            add("publication", "IEEE CCIS 2024", title, block)
+        for line in lines[start + 1:end]:
+            if "96.57%" in line:
+                add("publication_metric", "classification_accuracy", "96.57%", line.strip())
+    # Skills: each row is a separate group; tolerate PDF column spacing/line wrapping.
+    sb = bounds("TECHNICAL SKILLS", "TECHNICAL PROJECTS")
+    if sb:
+        start, end = sb
+        for i in range(start + 1, end):
+            line = lines[i].strip()
+            match = re.match(r"^(Programming|AI\\s*/\\s*ML|Data\\s*/\\s*Backend|Frontend|Cloud\\s*/\\s*DevOps|Databases)\\s+(.+)$", line, re.I)
+            if match:
+                add("skills", re.sub(r"\\s+", " ", match.group(1)), match.group(2).strip(), line)
+    # Projects: split by explicit project headings; each record contains only its own block.
+    prb = bounds("TECHNICAL PROJECTS", "AWARDS & LEADERSHIP")
+    project_re = re.compile(r"^(ProBuddy: AI-Powered Applicant Assistance Platform|SciLab: Interactive Physics & Chemistry Simulator|Detecto: Code Plagiarism Detection Engine)\\s*(?:Live Demo)?\\s*$", re.I)
+    if prb:
+        start, end = prb
+        headings = [(i, project_re.match(lines[i].strip())) for i in range(start + 1, end) if project_re.match(lines[i].strip())]
+        for pos, (idx, match) in enumerate(headings):
+            stop = headings[pos + 1][0] if pos + 1 < len(headings) else end
+            block = joined(idx, stop)
+            name = match.group(1).split(":")[0]
+            add("project", name, re.sub(r"\\s+", " ", block), block)
+    # Awards and leadership are separate atomic records.
+    ab = bounds("AWARDS & LEADERSHIP", None)
+    if ab:
+        start, end = ab
+        for i in range(start + 1, end):
+            line = lines[i].strip()
+            if re.search(r"Dell Hack2Hire|Dell Tech Quiz|TCS CodeVita", line):
+                for award in re.findall(r"(Dell Hack2Hire\\s*[—-]\\s*First Prize|Dell Tech Quiz\\s*[—-]\\s*First Prize|TCS CodeVita Season 10\\s*[—-]\\s*Global Rank\\s*2020\\s*among\\s*100K\\+ participants)", line):
+                    add("award", award.split("—")[0].split("-")[0].strip(), award, line)
+            if "Google Developer Student Club" in line:
+                add("leadership", "Google Developer Student Club and Programming Society", line, line)
+    # Fallback: extract name only from the opening lines; never infer legal-name fields.
+    for line in lines[:8]:
+        if line.strip() == "Simron Bhuyan":
+            add("identity", "name", "Simron Bhuyan", line.strip())
+            break
     return facts
 
 def build_profile(pdf_path, output_path, llm=None):
