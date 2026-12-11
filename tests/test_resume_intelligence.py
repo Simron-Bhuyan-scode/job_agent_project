@@ -29,7 +29,7 @@ class ResumeChunkTests(unittest.TestCase):
     def test_newline_separated_paragraphs_are_grouped_without_literal_backslashes(self):
         chunks = split_resume_chunks("alpha\nbeta\ngamma", max_chars=100)
         self.assertEqual(len(chunks), 1)
-        self.assertEqual(chunks[0], "alpha\\nbeta\\ngamma")
+        self.assertEqual(chunks[0], "alpha\nbeta\ngamma")
 
     def test_profile_output_is_valid_json_with_real_trailing_newline(self):
         import json
@@ -38,7 +38,7 @@ class ResumeChunkTests(unittest.TestCase):
         class FakeLLM:
             model = "test-model"
             def chat_json(self, system, prompt, schema):
-                excerpt = self.assertIn("RESUME EXCERPT (untrusted source data):", prompt)
+                assert "RESUME EXCERPT (untrusted source data):" in prompt
                 return {"facts":[{"category":"identity","field":"name","value":"Candidate",
                                  "evidence":"Candidate Name"}]}
         with tempfile.TemporaryDirectory() as tmp:
