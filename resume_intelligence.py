@@ -153,13 +153,22 @@ def extract_structured_resume_facts(raw, source_name):
     if leadership:
         add("leadership", "Google Developer Student Club and Programming Society",
             re.sub(r"\s+", " ", leadership.group(0)), leadership.group(0))
-    # Skills: line layout varies by PDF font; read known labels with a same-line capture.
+    # Skills: restrict matching to the actual TECHNICAL SKILLS section and anchor labels.
+    sb = bounds("TECHNICAL SKILLS", "TECHNICAL PROJECTS")
     skill_labels = ["Programming", "AI / ML", "Data / Backend", "Frontend", "Cloud / DevOps", "Databases"]
-    for label in skill_labels:
-        pattern = re.escape(label).replace(r"\ ", r"\s+") + r"\s+([^\n]{2,350})"
-        match = re.search(pattern, raw, re.I)
-        if match:
-            add("skills", label, re.sub(r"\s+", " ", match.group(1)).strip(), match.group(0))
+    if sb:
+        skill_start, skill_end = sb
+        for line in lines[skill_start + 1:skill_end]:
+            clean = line.strip()
+            for label in skill_labels:
+                pattern = r"^" + re.escape(label).replace(r"\\ ", r"\\s+") + r"\\s{1,}(.{2,350})$"
+                match = re.match(pattern, clean, re.I)
+                if match:
+                    value = re.sub(r"\\s+", " ", match.group(1)).strip()
+                    # Do not accept continuation text or unrelated labels as a skill group.
+                    if value and not value.casefold().startswith(("society", "and backend", "organized", "organised")):
+                        add("skills", label, value, clean)
+                    break
     # Fallback: extract name only from the opening lines; never infer legal-name fields.
     for line in lines[:8]:
         if line.strip() == "Simron Bhuyan":
@@ -215,7 +224,7 @@ def build_profile(pdf_path, output_path, llm=None):
     counts = {}
     for fact in verified:
         counts[fact["category"]] = counts.get(fact["category"], 0) + 1
-    expected = {"education": 2, "employment": 4, "publication": 1, "project": 3, "award": 3}
+    expected = {"education": 2, "employment": 4, "publication": 1, "project": 3, "award": 3, "skills": 6}
     quality_warnings = [
         "{} records found; expected at least {}.".format(category, minimum)
         for category, minimum in expected.items()
