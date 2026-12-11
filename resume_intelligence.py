@@ -173,6 +173,9 @@ def build_profile(pdf_path, output_path, llm=None):
                 continue
             if fact["evidence"] not in chunk:
                 continue
+            # Reject oversized merged records; deterministic section parsing owns these.
+            if len(fact["value"]) > 600 or len(fact["evidence"]) > 1200:
+                continue
             item = {k: fact[k].strip() for k in ("category", "field", "value", "evidence")}
             item["source"] = pdf_path.name
             key = (item["category"].casefold(), item["field"].casefold(), item["value"].casefold())
