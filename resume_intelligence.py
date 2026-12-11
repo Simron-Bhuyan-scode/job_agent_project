@@ -172,12 +172,13 @@ def extract_structured_resume_facts(raw, source_name):
         for idx, (label, label_pattern) in enumerate(labels):
             next_patterns = [p for _, p in labels[idx + 1:]]
             lookahead = r"(?=^\s*(?:" + "|".join(next_patterns) + r")\s+|\Z)" if next_patterns else r"(?=\Z)"
-            pattern = r"(?ims)^\s*" + label_pattern + r"\s+(.+?)" + lookahead
+            pattern = r"(?ims)^\s*" + label_pattern + r"(?!\s+Society\b)\s+(.+?)" + lookahead
             match = re.search(pattern, skills_text)
             if match:
                 evidence = match.group(0).strip()
                 value = re.sub(r"\s+", " ", match.group(1)).strip(" ,;")
-                if value and len(value) <= 500:
+                invalid_prefixes = ("society", "and backend", "and frontend", "organized", "organised")
+                if value and not value.casefold().startswith(invalid_prefixes) and len(value) <= 500:
                     add("skills", label, value, evidence)
     # Fallback: extract name only from the opening lines; never infer legal-name fields.
     for line in lines[:8]:
