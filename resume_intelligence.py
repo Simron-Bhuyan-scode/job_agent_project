@@ -105,15 +105,35 @@ def build_profile(pdf_path, output_path, llm=None):
     output_path.write_text(json.dumps(profile, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return profile
 
+def load_profile(path, repair_legacy=True):
+    """Load JSON and repair only the known legacy literal-backslash-n suffix."""
+    path = Path(path)
+    raw = path.read_text(encoding="utf-8")
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError as original_error:
+        decoder = json.JSONDecoder()
+        try:
+            profile, end = decoder.raw_decode(raw)
+        except json.JSONDecodeError:
+            raise original_error
+        suffix = raw[end:]
+        if repair_legacy and suffix == chr(92) + 'n' and isinstance(profile, dict):
+            path.write_text(json.dumps(profile, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8")
+            print("Repaired legacy candidate-profile newline formatting.")
+            return profile
+        raise original_error
+
 def show_profile(path):
     path = Path(path)
     if not path.is_file():
         raise ValueError("Candidate profile not built yet. Run python agent.py build-profile.")
-    profile = json.loads(path.read_text(encoding="utf-8"))
+    profile = load_profile(path)
     print("Source:", profile.get("source_file"))
     print("SHA256:", profile.get("source_sha256"))
     print("Model:", profile.get("model"))
+    print("Evidence-backed facts:", len(profile.get("facts", [])))
     for fact in profile.get("facts", []):
-        print(f"[{fact['category']}] {fact['field']}: {fact['value']}")
+        print("[{}] {}: {}".format(fact["category"], fact["field"], fact["value"]))
         print("  Evidence:", fact["evidence"])
     print("Review the profile before relying on it.")
