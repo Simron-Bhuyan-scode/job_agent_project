@@ -124,5 +124,25 @@ class StructuredResumeFactsTests(unittest.TestCase):
             self.assertEqual(sum(f["category"] == "employment" for f in profile["facts"]), 4)
             self.assertTrue(target.is_file())
 
+    def test_publication_is_one_separate_fact_with_exact_title(self):
+        facts = self.facts()
+        publications = [f for f in facts if f['category'] == 'publication']
+        self.assertEqual(len(publications), 1)
+        self.assertIn('Weed Identification using Deep Learning', publications[0]['value'])
+        self.assertIn(publications[0]['evidence'], SAMPLE)
+
+    def test_three_projects_have_separate_bounded_evidence(self):
+        projects = [f for f in self.facts() if f['category'] == 'project']
+        self.assertEqual({f['field'] for f in projects}, {'ProBuddy', 'SciLab', 'Detecto'})
+        self.assertTrue(all(len(f['evidence']) < 1200 for f in projects))
+        probuddy = next(f for f in projects if f['field'] == 'ProBuddy')
+        self.assertNotIn('SciLab:', probuddy['evidence'])
+        self.assertNotIn('Detecto:', probuddy['evidence'])
+
+    def test_three_awards_are_extracted_individually(self):
+        awards = [f for f in self.facts() if f['category'] == 'award']
+        self.assertEqual(len(awards), 3)
+        self.assertEqual({f['field'] for f in awards}, {'Dell Hack2Hire', 'Dell Tech Quiz', 'TCS CodeVita Season 10'})
+
 if __name__ == "__main__":
     unittest.main()
