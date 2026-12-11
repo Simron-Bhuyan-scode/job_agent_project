@@ -161,10 +161,10 @@ def extract_structured_resume_facts(raw, source_name):
         for line in lines[skill_start + 1:skill_end]:
             clean = line.strip()
             for label in skill_labels:
-                pattern = r"^" + re.escape(label).replace(r"\\ ", r"\\s+") + r"\\s{1,}(.{2,350})$"
+                pattern = r"^" + re.escape(label).replace(r"\ ", r"\s+") + r"\s{1,}(.{2,350})$"
                 match = re.match(pattern, clean, re.I)
                 if match:
-                    value = re.sub(r"\\s+", " ", match.group(1)).strip()
+                    value = re.sub(r"\s+", " ", match.group(1)).strip()
                     # Do not accept continuation text or unrelated labels as a skill group.
                     if value and not value.casefold().startswith(("society", "and backend", "organized", "organised")):
                         add("skills", label, value, clean)
