@@ -144,5 +144,22 @@ class StructuredResumeFactsTests(unittest.TestCase):
         self.assertEqual(len(awards), 3)
         self.assertEqual({f['field'] for f in awards}, {'Dell Hack2Hire', 'Dell Tech Quiz', 'TCS CodeVita Season 10'})
 
+    def test_publication_and_awards_match_despite_inserted_pdf_whitespace(self):
+        noisy = SAMPLE.replace('Weed Identification using Deep Learning and Meta-Heuristic Algorithms',
+                              'Weed Ident ification using Deep Learning and Meta-Heuristic Algorithms')
+        noisy = noisy.replace('TCS CodeVita Season 10 — Global Rank 2020 among 100K+ participants',
+                              'TCS CodeVitaSeason 10 —Global Rank 2020among 100K+ participants')
+        facts = extract_structured_resume_facts(noisy, 'master_resume.pdf')
+        self.assertEqual(sum(f['category'] == 'publication' for f in facts), 1)
+        awards = [f for f in facts if f['category'] == 'award']
+        self.assertEqual(len(awards), 3)
+
+    def test_dell_roles_remain_four_and_distinct(self):
+        employment = [f for f in self.facts() if f['category'] == 'employment']
+        self.assertEqual(len(employment), 4)
+        self.assertEqual({f['field'] for f in employment}, {
+            'Software Engineer 2', 'Software Engineer 1',
+            'Software Development Engineer Intern', 'Undergraduate Intern'})
+
 if __name__ == "__main__":
     unittest.main()
