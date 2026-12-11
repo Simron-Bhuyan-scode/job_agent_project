@@ -243,10 +243,35 @@ def browser(job_id, attach_resume=False, interactive_mode=False):
         context.close()
 
 
+def build_profile():
+    from resume_intelligence import build_profile as build
+    source = ROOT / 'data' / 'master_resume.pdf'
+    destination = ROOT / 'data' / 'candidate_profile.json'
+    profile = build(source, destination)
+    print(f"Built local candidate profile with {len(profile['facts'])} evidence-backed facts.")
+    print("Source PDF SHA256:", profile["source_sha256"])
+    print("Private profile saved locally:", destination)
+    print("Review it with: python agent.py show-profile")
+
+def show_profile():
+    from resume_intelligence import show_profile as show
+    show(ROOT / 'data' / 'candidate_profile.json')
+
+def test_local_llm():
+    from local_llm import LocalLLM
+    result = LocalLLM().chat_json(
+        "Return only JSON with one key named status.",
+        'Return {"status":"OLLAMA_OK"}',
+        {"type":"object","properties":{"status":{"type":"string"}},"required":["status"]}
+    )
+    if result.get("status") != "OLLAMA_OK":
+        raise RuntimeError("Unexpected local model response: " + repr(result))
+    print("Local Ollama test: OLLAMA_OK")
+
 def main():
     a=argparse.ArgumentParser(description='Review-before-submission job application assistant')
     sub=a.add_subparsers(dest='cmd',required=True)
-    for name in ('init','rank','export'):sub.add_parser(name)
+    for name in ('init','rank','export','build-profile','show-profile','test-local-llm'):sub.add_parser(name)
     p=sub.add_parser('add');p.add_argument('--company',required=True);p.add_argument('--market',required=True);p.add_argument('--title',required=True);p.add_argument('--url',required=True);p.add_argument('--description',default='');p.add_argument('--eligibility',default='Unverified')
     p=sub.add_parser('discover')
     p.add_argument('--provider',required=True,choices=('greenhouse','lever'))
@@ -271,6 +296,9 @@ def main():
         elif args.cmd=='browser':browser(args.id,args.attach_resume,args.interactive)
         elif args.cmd=='status':transition(args.id,args.state,args.evidence)
         elif args.cmd=='export':export()
+        elif args.cmd=='build-profile':build_profile()
+        elif args.cmd=='show-profile':show_profile()
+        elif args.cmd=='test-local-llm':test_local_llm()
     except (ValueError,sqlite3.Error,RuntimeError) as e:print('Error:',e,file=sys.stderr);sys.exit(1)
 
 if __name__=='__main__':main()
