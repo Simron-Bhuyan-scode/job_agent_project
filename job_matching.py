@@ -86,7 +86,7 @@ def match_job(job, profile):
         family for family in role_families
         if _contains(title, family) and _contains(profile_text, family)
     ]
-    role_bonus = min(8, len(role_matches) * 4)
+    role_bonus = min(16, len(role_matches) * 8)
     technical = min(100, round(coverage * 80 + title_bonus + role_bonus))
     screening = assess({"title": title, "description": description})
     missing = [term for term, _, _ in sorted(skills, key=lambda item: -item[1]) if term not in matched]
