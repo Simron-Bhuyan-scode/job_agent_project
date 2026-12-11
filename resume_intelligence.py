@@ -153,21 +153,20 @@ def extract_structured_resume_facts(raw, source_name):
     if leadership:
         add("leadership", "Google Developer Student Club and Programming Society",
             re.sub(r"\s+", " ", leadership.group(0)), leadership.group(0))
-    # Parse the technical-skill table in a whitespace-normalised view of this
-    # section. PDF extraction may split/merge columns or insert spaces.
+    # Parse skills only inside the dedicated section. Search every occurrence of a
+    # label until the following text starts with a known skill (not "Programming Society").
     skills_heading = re.search(r"TECHNICAL\s+SKILLS", raw, re.I)
     projects_heading = re.search(r"TECHNICAL\s+PROJECTS", raw, re.I)
     if skills_heading:
         section_end = projects_heading.start() if projects_heading and projects_heading.start() > skills_heading.end() else len(raw)
         skills_text = raw[skills_heading.end():section_end]
-        compact_chars = []
-        compact_map = []
+        compact_chars, compact_map = [], []
         for pos, char in enumerate(skills_text):
             if not char.isspace():
                 compact_chars.append(char.casefold())
                 compact_map.append(pos)
         compact = "".join(compact_chars)
-        skill_labels = [
+        skill_rows = [
             ("Programming", "programming", ("python", "java", "c++", "javascript")) ,
             ("AI / ML", "ai/ml", ("pandas", "numpy", "matplotlib", "pytorch", "scikit", "tensorflow", "huggingface")) ,
             ("Data / Backend", "data/backend", ("springboot", "fastapi", "flask", "node.js")) ,
@@ -175,25 +174,33 @@ def extract_structured_resume_facts(raw, source_name):
             ("Cloud / DevOps", "cloud/devops", ("docker", "kubernetes", "git", "opentelemetry", "splunk", "linux", "hashicorp")) ,
             ("Databases", "databases", ("postgresql", "sqlite")) ,
         ]
-        found_labels = []
-        for label, compact_label, prefixes in skill_labels:
-            at = compact.find(compact_label)
-            if at >= 0:
-                found_labels.append((at, label, compact_label, prefixes))
-        found_labels.sort()
-        for idx, (at, label, compact_label, prefixes) in enumerate(found_labels):
+        selected = []
+        for label, compact_label, prefixes in skill_rows:
+            cursor = 0
+            while True:
+                at = compact.find(compact_label, cursor)
+                if at < 0:
+                    break
+                value_start = at + len(compact_label)
+                tail = compact[value_start:]
+                prefix = next((p for p in prefixes if tail.startswith(p)), None)
+                if prefix:
+                    selected.append((at, label, compact_label, prefixes))
+                    break
+                cursor = at + 1
+        selected.sort()
+        for idx, (at, label, compact_label, prefixes) in enumerate(selected):
             raw_start = compact_map[at]
-            value_start_compact = at + len(compact_label)
-            raw_value_start = compact_map[value_start_compact - 1] + 1 if value_start_compact < len(compact_map) else len(skills_text)
-            next_at = found_labels[idx + 1][0] if idx + 1 < len(found_labels) else len(compact)
+            value_start = at + len(compact_label)
+            raw_value_start = compact_map[value_start] if value_start < len(compact_map) else len(skills_text)
+            next_at = selected[idx + 1][0] if idx + 1 < len(selected) else len(compact)
             raw_end = compact_map[next_at] if next_at < len(compact_map) else len(skills_text)
             value_raw = skills_text[raw_value_start:raw_end]
             value = re.sub(r"\s+", " ", value_raw).strip(" ,;:-")
             evidence = skills_text[raw_start:raw_end].strip()
-            compact_value = re.sub(r"\s+", "", value).casefold()
-            if value and any(compact_value.startswith(prefix) for prefix in prefixes):
+            if value and any(re.sub(r"\s+", "", value).casefold().startswith(p) for p in prefixes):
                 add("skills", label, value, evidence)
-    # Fallback: extract name only from the opening lines; never infer legal-name fields.
+        # Fallback: extract name only from the opening lines; never infer legal-name fields.
     for line in lines[:8]:
         if line.strip() == "Simron Bhuyan":
             add("identity", "name", "Simron Bhuyan", line.strip())
