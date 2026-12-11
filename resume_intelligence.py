@@ -154,7 +154,7 @@ def extract_structured_resume_facts(raw, source_name):
         add("leadership", "Google Developer Student Club and Programming Society",
             re.sub(r"\s+", " ", leadership.group(0)), leadership.group(0))
     # Skills: direct matching within the exact PDF section; skill headings are rows
-    # with two or more spaces between label and value in the source PDF.
+    # with variable horizontal spacing between label and value in the extracted PDF text.
     skills_heading = re.search(r"TECHNICAL\s+SKILLS", raw, re.I)
     projects_heading = re.search(r"TECHNICAL\s+PROJECTS", raw, re.I)
     if skills_heading:
