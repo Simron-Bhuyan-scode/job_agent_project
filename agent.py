@@ -77,6 +77,55 @@ def discover(provider, board, company, market, limit=100):
     print(f'Imported {inserted} jobs for {company} ({market}); skipped {skipped} unmatched or duplicate postings.')
     print('These are leads, not confirmed eligible jobs. Review each vacancy before applying.')
 
+def discover_batch(config_path=None, limit_per_board=100):
+    """Discover from each explicitly verified public ATS board in a local registry."""
+    from job_discovery import load_board_config
+    config = Path(config_path) if config_path else ROOT / "data" / "ats_boards.csv"
+    if not config.is_absolute():
+        config = ROOT / config
+    boards = load_board_config(config)
+    if not boards:
+        print("No enabled, verified ATS boards configured. No jobs were fetched.")
+        return
+    total = 0
+    for board in boards:
+        print(f"\\nDiscovering {board['company']} ({board['market']}) via {board['provider']}...")
+        try:
+            discover(board["provider"], board["board"], board["company"], board["market"], limit_per_board)
+            total += 1
+        except (ValueError, RuntimeError) as exc:
+            print("Skipped board:", board["company"], "-", exc)
+    print(f"Batch discovery finished: {total}/{len(boards)} boards processed.")
+    print("Imported postings are leads only; verify opening status, requirements and work authorisation manually.")
+
+
+def match_jobs(limit=50, minimum_score=0, market=None):
+    """Rank stored jobs against the verified local profile and print evidence."""
+    from job_matching import rank_jobs
+    profile_path = ROOT / "data" / "candidate_profile.json"
+    if not profile_path.is_file():
+        raise ValueError("Candidate profile missing. Run python agent.py build-profile first.")
+    try:
+        profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError("Could not read candidate_profile.json: " + str(exc)) from exc
+    with conn() as c:
+        jobs = [dict(row) for row in c.execute("SELECT * FROM jobs").fetchall()]
+        ranked = rank_jobs(jobs, profile, market=market, minimum_score=minimum_score, limit=limit)
+        for job, result in ranked:
+            c.execute("UPDATE jobs SET fit=? WHERE id=?", (result["technical"], job["id"]))
+            reasons = "; ".join(result["reasons"][:2])
+            print(
+                f"#{job['id']:03d} {result['technical']:3d}/100 "
+                f"{result['eligibility_status']} | {job['company']} | {job['title']}"
+            )
+            print("   " + reasons)
+            if result["missing_skills"]:
+                print("   Skills not evidenced in posting: " + ", ".join(result["missing_skills"][:5]))
+    print(f"Ranked {len(ranked)} stored vacancies using the local candidate profile.")
+    print("Scores measure technical keyword overlap, not hiring probability. Eligibility is separate; no job is auto-approved or submitted.")
+
+
 
 def score(job):
     """Technical match only. Eligibility is a separate gate."""
@@ -272,6 +321,13 @@ def main():
     a=argparse.ArgumentParser(description='Review-before-submission job application assistant')
     sub=a.add_subparsers(dest='cmd',required=True)
     for name in ('init','rank','export','build-profile','show-profile','test-local-llm'):sub.add_parser(name)
+    p=sub.add_parser('match',help='Rank saved vacancies against the verified candidate profile')
+    p.add_argument('--market',default=None)
+    p.add_argument('--min-score',type=int,default=0)
+    p.add_argument('--limit',type=int,default=50)
+    p=sub.add_parser('discover-batch',help='Fetch enabled official Greenhouse/Lever feeds from a local board registry')
+    p.add_argument('--config',default='data/ats_boards.csv')
+    p.add_argument('--limit-per-board',type=int,default=100)
     p=sub.add_parser('add');p.add_argument('--company',required=True);p.add_argument('--market',required=True);p.add_argument('--title',required=True);p.add_argument('--url',required=True);p.add_argument('--description',default='');p.add_argument('--eligibility',default='Unverified')
     p=sub.add_parser('discover')
     p.add_argument('--provider',required=True,choices=('greenhouse','lever'))
@@ -291,6 +347,10 @@ def main():
         elif args.cmd=='add':add(args.company,args.market,args.title,args.url,args.description,args.eligibility)
         elif args.cmd=='rank':rank()
         elif args.cmd=='discover':discover(args.provider,args.board,args.company,args.market,args.limit)
+        elif args.cmd=='discover-batch':discover_batch(args.config,args.limit_per_board)
+        elif args.cmd=='match':
+            if args.limit < 1 or args.limit > 500 or args.min_score < 0 or args.min_score > 100: raise ValueError('Limit must be 1-500 and minimum score 0-100')
+            match_jobs(args.limit,args.min_score,args.market)
         elif args.cmd=='show':show(args.id)
         elif args.cmd=='tailor':tailor(args.id)
         elif args.cmd=='browser':browser(args.id,args.attach_resume,args.interactive)
