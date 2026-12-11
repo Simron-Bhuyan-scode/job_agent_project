@@ -183,7 +183,34 @@ def build_profile(pdf_path, output_path, llm=None):
                 verified.append(item)
     if not verified:
         raise OllamaError("No evidence-backed resume facts could be extracted.")
-    profile = {"schema_version": 1, "generated_at": datetime.now(timezone.utc).isoformat(), "source_file": pdf_path.name, "source_sha256": digest, "model": model.model, "chunks_processed": len(chunks), "llm_chunks_failed": len(warnings), "llm_warnings": warnings, "facts": verified, "limitations": ["Only facts supported by exact quotations from the source PDF are included.", "Coursework and immigration information supplied separately must retain separate provenance.", "Review facts before using them in applications."]}
+    counts = {}
+    for fact in verified:
+        counts[fact["category"]] = counts.get(fact["category"], 0) + 1
+    expected = {"education": 2, "employment": 4, "publication": 1, "project": 3, "award": 3}
+    quality_warnings = [
+        "{} records found; expected at least {}.".format(category, minimum)
+        for category, minimum in expected.items()
+        if counts.get(category, 0) < minimum
+    ]
+    profile = {
+        "schema_version": 2,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "source_file": pdf_path.name,
+        "source_sha256": digest,
+        "model": model.model,
+        "chunks_processed": len(chunks),
+        "llm_chunks_failed": len(warnings),
+        "llm_warnings": warnings,
+        "category_counts": counts,
+        "quality_warnings": quality_warnings,
+        "application_ready": not quality_warnings and not warnings,
+        "facts": verified,
+        "limitations": [
+            "Only facts supported by exact quotations from the source PDF are included.",
+            "Coursework and immigration information supplied separately must retain separate provenance.",
+            "Review dates, metrics, legal identity and work-authorisation information before applications."
+        ]
+    }
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(profile, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return profile
@@ -214,6 +241,10 @@ def show_profile(path):
     print("Model:", profile.get("model"))
     print("Evidence-backed facts:", len(profile.get("facts", [])))
     print("Qwen chunks failed:", profile.get("llm_chunks_failed", 0))
+    print("Application-ready profile:", profile.get("application_ready", False))
+    print("Category counts:", profile.get("category_counts", {}))
+    for warning in profile.get("quality_warnings", []):
+        print("QUALITY WARNING:", warning)
     for fact in profile.get("facts", []):
         print("[{}] {}: {}".format(fact["category"], fact["field"], fact["value"]))
         print("  Evidence:", fact["evidence"])
