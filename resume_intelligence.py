@@ -195,12 +195,13 @@ def build_profile(pdf_path, output_path, llm=None):
                 continue
             # Deterministic parsing owns structured resume sections; don't let Qwen
             # add duplicate/mislabelled versions of those same records.
-            deterministic_categories = {
-                "contact", "education", "education_detail", "employment",
-                "publication", "publication_metric", "project", "skills",
-                "award", "leadership", "identity"
+            # Only allow supplementary categories from Qwen. Core resume sections,
+            # contact details, education and work history are deterministic-only.
+            allowed_supplementary = {
+                "coursework", "achievement", "certification", "language",
+                "interest", "research_detail"
             }
-            if fact["category"].strip().casefold() in deterministic_categories:
+            if fact["category"].strip().casefold() not in allowed_supplementary:
                 continue
             if len(fact["value"]) > 600 or len(fact["evidence"]) > 1200:
                 continue
