@@ -59,6 +59,15 @@ def extract_structured_resume_facts(raw, source_name):
         return i, j
     def joined(start, end):
         return "\n".join(lines[start:end]).strip()
+    def compact_span(phrase, from_pos=0):
+        """Find phrase while ignoring PDF-inserted whitespace; return original offsets."""
+        chars = [(ch.casefold(), i) for i, ch in enumerate(raw) if not ch.isspace()]
+        compact = "".join(ch for ch, _ in chars)
+        target = "".join(ch.casefold() for ch in phrase if not ch.isspace())
+        at = compact.find(target)
+        if at < 0:
+            return None
+        return chars[at][1], chars[at + len(target) - 1][1] + 1
     # Contact information
     for field, pattern in [("email", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), ("phone", r"\+65\s*\d{4}\s*\d{4}")]:
         match = re.search(pattern, raw)
@@ -100,15 +109,16 @@ def extract_structured_resume_facts(raw, source_name):
             add("employment", role, value, block)
     # Publication: locate by title text because PDF extraction can split the heading across lines.
     pub_title = "Weed Identification using Deep Learning and Meta-Heuristic Algorithms"
-    pub_start = raw.find(pub_title)
-    if pub_start >= 0:
-        work_start = re.search(r"(?i)WORK\s+EXPERIENCE", raw[pub_start:])
-        pub_end = pub_start + work_start.start() if work_start else min(len(raw), pub_start + 1800)
+    pub_span = compact_span(pub_title)
+    if pub_span:
+        pub_start = pub_span[0]
+        work_span = compact_span("WORK EXPERIENCE")
+        pub_end = work_span[0] if work_span and work_span[0] > pub_start else min(len(raw), pub_start + 1800)
         pub_block = raw[pub_start:pub_end].strip()
         add("publication", "IEEE CCIS 2024", pub_title, pub_block)
-        metric = re.search(r"96\.57\s*%", pub_block)
-        if metric:
-            add("publication_metric", "classification_accuracy", "96.57%", metric.group(0))
+        metric_span = compact_span("96.57%")
+        if metric_span and pub_start <= metric_span[0] < pub_end:
+            add("publication_metric", "classification_accuracy", "96.57%", raw[metric_span[0]:metric_span[1]])
     # Project records: explicitly bound each named project by the next known project or awards heading.
     project_names = [
         ("ProBuddy", "ProBuddy: AI-Powered Applicant Assistance Platform"),
@@ -121,7 +131,8 @@ def extract_structured_resume_facts(raw, source_name):
         if match:
             found_projects.append((match.start(), short_name, title))
     found_projects.sort()
-    awards_match = re.search(r"A\s*W\s*A\s*R\s*D\s*S\s*&\s*L\s*E\s*A\s*D\s*E\s*R\s*S\s*H\s*I\s*P", raw, re.I)
+    awards_span = compact_span("AWARDS & LEADERSHIP")
+    awards_match = type("Span", (), {"start": lambda self: awards_span[0]})() if awards_span else None
     for pos, (start_pos, short_name, title) in enumerate(found_projects):
         next_project = found_projects[pos + 1][0] if pos + 1 < len(found_projects) else len(raw)
         stop = min(next_project, awards_match.start() if awards_match and awards_match.start() > start_pos else len(raw))
@@ -129,15 +140,15 @@ def extract_structured_resume_facts(raw, source_name):
         # Limit only at the next named section; do not merge neighbouring projects.
         add("project", short_name, title, block)
     # Awards: detect each named award independently despite PDF column-spacing artefacts.
-    award_patterns = [
-        ("Dell Hack2Hire", r"Dell\s+Hack2Hire\s*[—-]\s*First\s+Prize"),
-        ("Dell Tech Quiz", r"Dell\s+Tech\s+Quiz\s*[—-]\s*First\s+Prize"),
-        ("TCS CodeVita Season 10", r"TCS\s+CodeVita\s+Season\s+10\s*[—-]\s*Global\s+Rank\s*2020\s+among\s+100K\+\s+participants"),
+    award_phrases = [
+        ("Dell Hack2Hire", "Dell Hack2Hire — First Prize"),
+        ("Dell Tech Quiz", "Dell Tech Quiz — First Prize"),
+        ("TCS CodeVita Season 10", "TCS CodeVita Season 10 — Global Rank 2020 among 100K+ participants"),
     ]
-    for field, pattern in award_patterns:
-        match = re.search(pattern, raw, re.I)
-        if match:
-            add("award", field, re.sub(r"\s+", " ", match.group(0)), match.group(0))
+    for field, phrase in award_phrases:
+        span = compact_span(phrase)
+        if span:
+            add("award", field, phrase, raw[span[0]:span[1]])
     leadership = re.search(r"Google Developer Student Club and Programming Society, IIIT Bhubaneswar.{0,300}", raw, re.I | re.S)
     if leadership:
         add("leadership", "Google Developer Student Club and Programming Society",
