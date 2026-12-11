@@ -176,3 +176,231 @@ The browser flow now has an optional local Outlook lookup. This is separate from
 The helper checks messages received after the application browser flow started, addressed to the configured email, from allowlisted sender domains, and with exactly one HTTPS verification-like link on an allowlisted link domain. It opens only that unique matching link. It does not read unrelated messages, click arbitrary links, handle CAPTCHA/MFA challenges, submit applications, accept terms, or register accounts. If sender/link domains differ from the configured list, the helper stops and asks for manual review. Do not add a domain to the allowlist until you have independently verified it against official employer documentation.
 
 NUS tenant policy may require administrator consent or block custom application registrations. The ChatGPT Outlook connection does not share its token with this local Python process. The local Graph integration has not been live-tested against the A*STAR ATS; verify locally with the automated unit tests and complete registration manually where the site requires a challenge.
+
+## Automatic A*STAR account registration (experimental)
+
+This update changes the Playwright browser profile to a persistent local profile at `.browser_profile/`, so the employer session and any Outlook Web sign-in can persist between runs on this Mac. This directory is gitignored and should remain local.
+
+Install the new OS-keychain dependency after switching branches:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Launch the application flow:
+
+```bash
+python agent.py browser JOB_ID --interactive
+```
+
+The agent attempts to click one unambiguous Apply/Apply Now control. In the interactive menu:
+- Choose **2** to fill the A*STAR email/name fields, generate a compliant 16-character password, and store it in the macOS Keychain through Python `keyring`. The password is not printed or written to project files.
+- Select **Country/Region of Residence** yourself. Residence is not inferred from citizenship.
+- Sign in to Outlook Web once through menu option **5** if you want that browser profile to retain your Outlook session.
+- Review the A*STAR Terms of Use and privacy notice. Tick the Terms checkbox yourself. Choose **8** and type `I AGREE` only if you actually consent; the program then clicks a unique Register button.
+- Use menu option **3** on the application upload page to attach the unchanged `data/master_resume.pdf`.
+
+The script does not accept terms or marketing preferences automatically, bypass MFA/CAPTCHA, or click the final job-application Submit button. Account creation is performed only after explicit typed consent and a detected checked Terms box. The password is stored in the OS keychain; the first keychain write may trigger a macOS permission prompt.
+
+### Outlook integration boundary
+
+ChatGPT's connected Outlook mailbox is not an authentication token that local Python can reuse. This app can open Outlook Web in its persistent Playwright profile; you may need to sign in once and complete MFA in that browser. Automatic Outlook Web message search and verification-link extraction are not yet validated against the live NUS Outlook UI or A*STAR sender. The separate Microsoft Graph module requires an Entra client ID and is not required for the interactive browser flow. Until browser-based email parsing is tested against the actual message, do not assume email verification is automatic.
+
+This registration automation is an experimental form helper and has not been live-tested against the current A*STAR registration portal. Some form controls or CAPTCHA/verification steps may require manual completion.
+
+### Current registration flow clarification
+
+The browser now attempts both navigation steps automatically: (1) the unique Apply/Apply Now CTA from the vacancy page, and (2) one unique Register/Create Account link if the destination is a sign-in page. If a registration form with two password inputs is already open, it will not click another Register control. Ambiguous routes are left for review.
+
+The interactive registration menu is now:
+1. Scan current page.
+2. Autofill email/name and generate/store a password in macOS Keychain.
+3. Attach the unchanged original PDF.
+4. Fill saved routine answers.
+5. Open Outlook Web in the persistent browser profile.
+6. Optional Graph verification (requires separate Entra setup; not needed when using ChatGPT's connected Outlook).
+7. Exit.
+8. Click Register only after the user has ticked the Terms checkbox and types `I AGREE`.
+
+The country/region of residence is deliberately left for the user to choose; country of citizenship is not a safe substitute. Marketing preferences remain untouched.
+
+## Apply CTA detection fix
+
+The Apply-navigation helper now queries anchors, buttons and role-buttons with one combined selector (so the same DOM control is not counted once per selector), normalises labels, deduplicates copies that point to the same destination, and scores the primary "Apply Now" CTA above generic Apply controls. If distinct destinations remain equally plausible, it refuses to guess and prints their labels/URLs. This needs a fresh live test on A*STAR.
+
+The `.browser_profile/` directory preserves the local Chromium session and is gitignored. The generated registration password is held in macOS Keychain using `keyring`. The agent must not tick Terms/marketing boxes itself; it can click Register only after the user has independently ticked Terms and types `I AGREE` in the terminal.
+
+## Optional Gemini-assisted navigation
+
+The browser uses deterministic Playwright selectors first. If it cannot identify a unique Create Account link after Apply Now opens the sign-in route, it can optionally ask Gemini to choose from a bounded list of visible interactive controls. It sends only each visible control's label, role and URL origin/path; it does not send form values, passwords, resume contents, mailbox content, or the full page text. The model can only recommend a candidate index. Local code rechecks the live label against a strict allowlist (`Create account`, `Register`, `Sign up`, `New user`) before clicking. It cannot choose Submit, Apply, Accept, Terms or login controls. If there is no clear choice, the browser pauses rather than guessing.
+
+To enable:
+
+1. Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey).
+2. Set it in your local terminal: `export GEMINI_API_KEY="YOUR_KEY"` (do not commit it or paste it into chat).
+3. Install updated dependencies: `python -m pip install -r requirements.txt`.
+4. Run: `python agent.py browser JOB_ID --interactive`.
+
+Default model: `gemini-3.8-flash`; override with `export GEMINI_MODEL="MODEL_ID"` if Google changes availability. Google currently lists a free tier for Gemini API models including Gemini 3.8 Flash, with limits; requests in the free tier may be used to improve Google products. Do not send personal details or sensitive page content. This integration deliberately sends only minimal button metadata. See Google's [current pricing and free-tier terms](https://ai.google.dev/gemini-api/docs/pricing) and [Computer Use guidance](https://ai.google.dev/gemini-api/docs/generate-content/computer-use). This is an LLM-assisted DOM choice, not a general visual computer-use agent.
+
+### Gemini 503 handling and `.env` loading
+
+The agent loads `GEMINI_API_KEY` and `GEMINI_MODEL` from the project-root `.env` automatically through `python-dotenv`; `.env` is gitignored. After a `503 UNAVAILABLE` capacity response, account navigation retries the primary model once with a short backoff and then tries `gemini-3.5-flash-lite`. It does not retry or switch models for authentication, invalid-request, or quota (`429`) errors. `gemini-3.5-flash-lite` is listed by Google's current model lifecycle documentation; model and free-tier availability remain project/region/quota dependent.
+
+Example `.env`:
+
+```dotenv
+GEMINI_API_KEY=your_new_key_here
+GEMINI_MODEL=gemini-3.8-flash
+```
+
+## Gemini capacity fallback and secret hygiene
+
+The local navigator retries a primary Gemini model once after a 503 capacity/overload response, then falls back to the documented `gemini-3.1-flash-lite` model. It does not retry 401/403 authentication failures or 429 quota errors as capacity errors. The fallback code and tests are on `feature/automatic-account-registration`.
+
+The `.env` and `data/outlook_settings.json` files were removed from this branch because local secrets and personal configuration must not be committed. Recreate `.env` locally after pulling; `.env` is gitignored. Use a newly generated Gemini API key: any key previously committed or pasted into a support conversation must be revoked. Do not restore the old value.
+
+## Playwright closed-tab recovery and Apply diagnostics
+
+The browser-navigation helper now filters out closed tabs, identifies the currently live tab after Apply Now, checks for popups/new tabs, and prints a short list of open tab URLs. The interactive menu refreshes its active page before each command, so a stale Page reference no longer causes repeated `TargetClosedError` messages during scans. If an ATS flow closes every page, the agent reports that and stops rather than acting on a stale element. Tests cover recovery to the last live tab.
+
+Gemini fallback logs now distinguish a provider capacity failure from a model response that returned no unambiguous account-creation choice. It also recognises an HTTP 503 exposed as an exception status attribute.
+
+### A*STAR SAP registration page reached
+
+A live run confirmed that Apply Now opens SAP SuccessFactors host `career44.sapsf.com` with `login_ns=register`, and the helper detected two password inputs (registration form detected). In interactive mode, option **2** fills email/name fields where exact labels are found, generates a password matching the displayed rules, and stores it in macOS Keychain. Review all populated values, choose Country/Region of Residence manually, and check consent/marketing options yourself. The menu now explicitly shows option **8**; use it only after reviewing and agreeing to Terms and personally ticking the Terms checkbox. It clicks a unique Register button only after the terminal confirmation `I AGREE`.
+
+### SAP SuccessFactors registration field matching
+
+The A*STAR registration page was reached successfully. The previous live attempt detected the two password fields, generated a password and stored it in macOS Keychain, but did not match email/name fields because the helper previously required exact accessible labels on the top-level page. The revised helper inspects visible inputs across attached frames and matches only high-confidence semantic metadata (associated label, placeholder, aria-label, name, id and autocomplete). Ties and unclear fields are left untouched. The Scan menu now reports this metadata without reading input values. The menu explicitly displays option 8 for Register after the user has reviewed Terms, checked the Terms checkbox, and typed `I AGREE`.
+
+### Chromium profile already in use
+
+The agent detects Playwright's `Opening in existing browser session` / profile-in-use error and prints a focused recovery message. The persistent `.browser_profile/` directory holds the saved employer/Outlook browser session; do not delete it or its lock files. Close any existing **Google Chrome for Testing** window/process created by the job agent, then rerun the command. If a previous run crashed, inspect/quit only the leftover Playwright Chromium process; do not terminate the user's ordinary Chrome browser unless they intend to close it.
+
+### SAP page closes during field inspection
+
+The registration field scanner now catches Playwright page/frame teardown between `locator.count()`, element lookup and metadata inspection. Detached or closed frames are skipped. If the top-level registration tab closes, autofill stops with an actionable message and does not proceed to password storage or registration. Reopen the A*STAR registration form and rerun option 2. The added tests cover a frame closing during count, a closed page, and a safe stop.
+
+### Singapore residence autofill
+
+The registration helper now defaults the A*STAR **Country/Region of Residence** field to `Singapore`, based on the user's stated current residence. It only selects Singapore when a unique visible native `<select>` has metadata matching a residence-country/region field and the dropdown has one exact Singapore option. It excludes labels/IDs containing nationality, citizenship, passport country, or country of birth. If SAP uses a custom or ambiguous control, it leaves it unchanged and reports that the user must select Singapore manually. The value is included in tests.
+
+### Account creation and legal consent
+
+The agent can fill the registration form and select residence automatically. It must not agree to A*STAR's Terms of Use or privacy notice for the user. After the user reads the terms and personally checks the Terms checkbox, option `8` plus typed `I AGREE` lets the agent click the unique Register button. It does not accept marketing preferences. Local Outlook verification is not currently automatic without an approved local Microsoft Graph app registration; the ChatGPT Outlook connection cannot be passed into local Playwright. Option `5` opens Outlook Web in the same persistent browser profile for the user to sign in; Graph mode requires `MSAL_CLIENT_ID` and the permitted delegated permissions.
+
+## A*STAR application form preparation (option 9)
+
+After logging in and reaching the A*STAR application form, use interactive menu option **9 Prepare A*STAR job application**. This helper prepares the form from the selected original resume facts and the user's stated coursework:
+
+- Fills exact uniquely identified fields for email, first/last name, preferred name, residence country (Singapore), citizenship (India), +65 contact code when its dropdown uniquely identifies Singapore/+65, and the Research Area text.
+- Fills the existing first NUS qualification row where exact labels are present: National University of Singapore, MSc in Artificial Intelligence for Science, country of study Singapore, Aug 2026–Dec 2027. It does not invent day-of-month values; date controls that only accept full dates remain for review.
+- Prints the second qualification (IIIT Bhubaneswar BTech Computer Engineering, Dec 2020–Jun 2024) and four Dell Technologies experience rows, with exact resume month/year dates and concise source-based summaries, for the repeating sections.
+- Reads `APPLICANT_PHONE` from local `.env` (or `Primary Contact Number` from ignored `data/form_answers.json`) to fill the phone number. Add `APPLICANT_PHONE=+6581616635` to your local ignored `.env` if you want the resume-listed number prefilled.
+- Leaves Full Name as per NRIC/Passport/FIN for exact ID matching; qualification level/branch/course type/honours dropdowns for your review; prior A*STAR employment question unanswered; and the legal declaration untouched.
+- Does not click Save, Apply, Submit, or any declaration/consent control. Review and save the form yourself.
+
+The helper uses exact field labels so `Country` is not confused with `Country of Study`. Ambiguous controls are skipped. It is experimental against A*STAR SAP SuccessFactors: run tests locally and inspect the populated form before relying on any value.
+
+Tests: `python -m unittest discover -s tests -p "test_*.py"`.
+
+### SAP portal landing vs. job application form
+
+If the browser remains on the SAP `portalcareer` landing route, option 9 now stops before changing fields. The user must complete Sign In/Create Account in the open browser and navigate to the actual job application form first. This prevents the helper from reporting every field as missing on a login/portal page. Gemini 503 capacity errors are provider availability issues; a configured API key can be present while the model service is unavailable. No key rotation is needed for a 503. After the full form with contact, qualification and application sections is displayed, run option 9 again.
+
+## Free local LLM (Ollama + Qwen 3.5 4B)
+
+The project now supports local inference using Ollama at `http://127.0.0.1:11434` and defaults to `qwen3.5:4b`. No Gemini API key is required for these commands. On the user's Apple M5 / 16 GB Mac, install Ollama, then run `ollama pull qwen3.5:4b` and keep the Ollama app/service running.
+
+Install updated Python dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Check the local model:
+
+```bash
+python agent.py test-local-llm
+```
+
+Build an evidence-grounded candidate profile from the unchanged local PDF:
+
+```bash
+python agent.py build-profile
+python agent.py show-profile
+```
+
+The profile is written to `data/candidate_profile.json`, which is gitignored. The extractor asks the model to quote source evidence verbatim and only retains facts whose evidence string is an exact substring of extracted PDF text. The source PDF is never modified or uploaded to any model provider; the prompt is sent only to the local Ollama service. The Ollama client requests JSON schema output and disables visible thinking to avoid the long self-dialogue observed in the interactive CLI.
+
+This is the first local-LLM integration stage: resume extraction and profile persistence are implemented. It does not yet autonomously complete ATS forms, decide legal/work-authorisation questions, or submit applications. Coursework details described in chat (ramen spectra, butterfly wings, metals, AI for Optics) should be stored as user-reported context separately from resume-derived facts, with that distinction preserved. Review the generated profile before using it for job matching or form filling.
+
+Environment overrides: `OLLAMA_HOST` (default `http://127.0.0.1:11434`), `OLLAMA_MODEL` (default `qwen3.5:4b`), and `OLLAMA_TIMEOUT` (default 180 seconds).
+
+### Local Qwen resume extraction timeout fix
+
+The first `build-profile` attempt timed out at the original 180-second request limit while sending the entire PDF in one prompt. Resume extraction now splits text into paragraph-aware chunks (3,500 characters maximum), asks for at most 12 concise facts per chunk, and retains only facts whose evidence is an exact substring of that chunk. The default Ollama timeout is now 600 seconds (override with `OLLAMA_TIMEOUT`) and JSON generation is capped at 1,200 tokens. A timeout is reported separately from a connection failure. Run `python agent.py test-local-llm`, then `python agent.py build-profile`; progress is printed per chunk. The first extraction may still take several minutes while Qwen loads. Do not rerun the model through `ollama run` concurrently with profile building; use one Ollama request at a time.
+
+### Qwen response parsing
+
+The first chunked extraction attempt reached Ollama but Qwen returned commentary/fenced text around its JSON, which failed strict `json.loads`. The client now accepts clean JSON, Markdown-fenced JSON, or a valid JSON object/array embedded in short surrounding commentary. It still rejects responses with no valid JSON object and does not save unverified facts. Added parser tests. The user reported 60/60 tests passing before this parser update; rerun the suite after pulling. If Qwen still returns no JSON, check the Ollama version and model compatibility, then try `ollama run qwen3.5:4b` with a prompt that explicitly requests only JSON.
+
+## Comprehensive resume facts (deterministic + local Qwen)
+
+Candidate profile building now combines two sources from the exact local master PDF: (1) deterministic extraction of labelled sections (contact, both education entries, Dell role headings and their following bullet blocks, publication/scientific AI, technical projects, skills, awards), and (2) Qwen facts from local Ollama. Every retained fact must include evidence that is an exact substring of extracted PDF text. This prevents the LLM from silently inventing content and recovers structured sections that it may omit.
+
+Important source-version note: the current `data/master_resume.pdf` content described in the user's latest profile corresponds to three Dell roles: Software Engineer 2 (Apr 2025–Jul 2026), Software Engineer 1 (Aug 2024–Mar 2025), and Software Development Engineer Intern (Jan 2024–May 2024). Do not add a fourth role from another resume version unless the user explicitly changes the master PDF. The same source includes NUS MSc AI for Science (Aug 2026–Dec 2027 expected), IIIT Bhubaneswar BTech Computer Engineering (Dec 2020–Jun 2024), IEEE CCIS 2024 weed-identification publication, ProBuddy and SciLab projects, skills and awards. Rebuild after pulling with `python agent.py build-profile`, then inspect using `python agent.py show-profile`.
+
+### Candidate profile quality gate
+
+Profile extraction now parses the two-page original `Simron_Bhuyan_resume (4)(5).pdf` layout into separate education, employment, publication, project, skill, award and leadership facts. The source contains **four** Dell roles: Software Engineer 2 (Apr 2025–Jul 2026, Bangalore); Software Engineer 1 (Aug 2024–Mar 2025, Hyderabad); Software Development Engineer Intern (Jan 2024–May 2024, Hyderabad); Undergraduate Intern (May 2023–Jul 2023, Hyderabad). It contains two degrees (NUS MSc and IIIT Bhubaneswar BTech), one IEEE CCIS publication, three projects (ProBuddy, SciLab, Detecto), three listed awards and a leadership entry. Each deterministic record is retained only when its evidence is an exact substring of PDF-extracted text.
+
+Qwen's oversized merged facts (value >600 chars or evidence >1200 chars) are discarded so whole project/award sections are not stored as a single fact. The generated profile records category counts, quality warnings and `application_ready`; it is only marked ready when minimum expected counts are present and no Qwen chunks failed. Rebuild after pulling with `python agent.py build-profile`, then inspect using `python agent.py show-profile`. This quality gate does not itself submit applications or determine work authorisation.
+
+### Publication/project/award parser correction
+
+PDF text extraction sometimes places decorative headings (for example `Live Demo`) on the same line as project titles or inserts spaces into headings. The parser now locates the full publication and project title strings in the raw extracted PDF text and bounds records by the next known title / awards heading. Awards are matched individually. Qwen is prevented from adding duplicate or merged facts in categories already owned by deterministic parsing (contact, education, employment, publication, projects, skills, awards, leadership and identity). This keeps project facts separate and avoids LLM duplicates overriding the source parser. Added tests asserting exactly one publication, three separately bounded projects, and three individual awards. The prior profile output had four Dell roles and two degrees, but was not application-ready because publication/award counts were low and the Qwen project facts merged whole sections. Pull the latest commits, rerun tests, rebuild `candidate_profile.json`, and inspect counts/warnings before use.
+
+### Latest profile extraction fixes
+
+The user's latest profile output reported 40 facts and still had no publication fact and only 2 awards, while Qwen was introducing malformed duplicate fields. Added whitespace-insensitive text matching for the IEEE publication title and the three award labels, because PDF text extraction may insert/remove whitespace around words. Qwen is now restricted to supplementary categories only (`coursework`, `achievement`, `certification`, `language`, `interest`, `research_detail`); contact, identity, education, employment, publication, projects, skills, awards and leadership remain deterministic-only. Regression tests simulate PDF whitespace artefacts and assert 1 publication, 3 awards and 4 separate Dell roles. Pull latest, run tests, rebuild profile, then confirm `Application-ready profile: True`; do not use the previous 40-fact profile for applications.
+
+## Multi-company public discovery and profile-aware matching
+
+The discovery layer supports **public Greenhouse and Lever job-board JSON feeds**. It does not guess ATS board IDs from company names and does not scrape login-only portals. The 300-company list remains a research target list; it is not a verified board directory.
+
+1. Copy the example registry locally:
+
+```bash
+cp data/ats_boards.example.csv data/ats_boards.csv
+```
+
+2. For each company, verify its official careers site and public Greenhouse/Lever board identifier. Add only verified entries:
+
+```csv
+company,market,provider,board,enabled
+Example Company,Singapore,greenhouse,verified-board-token,true
+```
+
+3. Run discovery across all enabled boards:
+
+```bash
+python agent.py discover-batch --limit-per-board 100
+```
+
+The registry is gitignored because it is a locally maintained research configuration. The batch importer validates provider and board-token syntax, skips disabled or incomplete rows, de-duplicates job URLs, and retains the existing location/title filters. It imports only public feed listings. It does not establish that a vacancy is still open or that the applicant is eligible.
+
+### Match saved vacancies against the verified profile
+
+After building the candidate profile and confirming `Application-ready profile: True`, run:
+
+```bash
+python agent.py match --market Singapore --min-score 20 --limit 50
+# Or rank all configured markets:
+python agent.py match --limit 100
+```
+
+The matcher reads only the local `data/candidate_profile.json` and refuses to run unless the profile passed its quality gate. It scores evidence-backed skills against each stored job's title and description, prints matched and missing skill terms, and keeps eligibility screening separate. Scores are transparent technical-overlap heuristics, not hiring probabilities or ATS scores. `BLOCKED` roles remain visible but should not be prioritised. Unknown work authorisation, graduation timing, sponsorship, and vacancy status remain manual checks.
+
+No job is auto-approved, no legal eligibility is inferred, no employer account is accessed, and no application is submitted by discovery or matching. Use `show JOB_ID` to inspect a vacancy, and continue through the existing human-review workflow before any application.
