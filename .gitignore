@@ -15,3 +15,5 @@ data/master_resume.pdf
 .env
 
 data/candidate_profile.json
+
+data/ats_boards.csv
