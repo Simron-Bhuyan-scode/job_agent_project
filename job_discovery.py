@@ -85,7 +85,7 @@ def workday_robots_allows(host, endpoint_path):
         raise RuntimeError("Workday robots.txt does not allow this job-feed endpoint; skipped this board.")
     return True
 
-def collect(provider, board, limit=100):
+def collect(provider, board, limit=100, search_text=''):
     if provider == "greenhouse":
         if not re.fullmatch(r"[A-Za-z0-9_-]{2,100}", board):
             raise ValueError("Greenhouse board identifier must contain only letters, numbers, _ or -")
@@ -123,7 +123,7 @@ def collect(provider, board, limit=100):
                 "appliedFacets": {},
                 "limit": page_limit,
                 "offset": offset,
-                "searchText": "",
+                "searchText": str(search_text or ""),
             }
             raw = fetch_json_post(config["jobs_url"], payload)
             postings = raw.get("jobPostings") or []
@@ -134,16 +134,29 @@ def collect(provider, board, limit=100):
                 if not external_path.startswith("/") or external_path.startswith("//"):
                     continue
                 detail_url = config["base"] + external_path
-                description = ""
-                requisition = str((posting.get("bulletFields") or [""])[0])
+                description = plain(
+                    posting.get("jobDescription")
+                    or posting.get("jobDescriptionPlain")
+                    or posting.get("description")
+                    or ""
+                )
+                detail_status = "listing_description" if description else "detail_not_loaded"
+                requisition = str(posting.get("jobReqId") or (posting.get("bulletFields") or [""])[0])
                 try:
                     detail = fetch_json(detail_url)
                     info = detail.get("jobPostingInfo") or {}
-                    description = plain(info.get("jobDescription") or info.get("jobDescriptionPlain") or "")
+                    description = plain(
+                        info.get("jobDescription")
+                        or info.get("jobDescriptionPlain")
+                        or info.get("description")
+                        or info.get("descriptionPlain")
+                        or description
+                    )
                     requisition = str(info.get("jobReqId") or requisition)
-                except RuntimeError:
-                    # Retain a listing lead when the individual detail endpoint is unavailable.
-                    description = ""
+                    detail_status = "detail_ok" if description else "detail_empty"
+                except RuntimeError as exc:
+                    # Keep a listing lead, but expose why the description is missing.
+                    detail_status = "detail_error: " + str(exc)[:180]
                 public_url = (
                     "https://" + config["host"] + "/" + config["locale"] + "/"
                     + quote(config["site"], safe="") + external_path
@@ -152,8 +165,9 @@ def collect(provider, board, limit=100):
                     "title": posting.get("title", ""),
                     "url": public_url,
                     "description": description,
+                    "description_status": detail_status,
                     "requisition": requisition,
-                    "location": posting.get("locationsText", ""),
+                    "location": posting.get("locationsText", "") or posting.get("location", ""),
                 })
                 if len(results) >= cap:
                     break
