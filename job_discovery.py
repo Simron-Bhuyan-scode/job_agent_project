@@ -75,12 +75,18 @@ def parse_workday_board(board_url):
 
 def workday_robots_allows(host, endpoint_path):
     """Fail closed when robots.txt cannot be fetched or disallows the CXS path."""
-    parser = urllib.robotparser.RobotFileParser()
-    parser.set_url("https://" + host + "/robots.txt")
+    robots_url = "https://" + host + "/robots.txt"
+    request = Request(robots_url, headers={"User-Agent": USER_AGENT})
     try:
-        parser.read()
+        with urlopen(request, timeout=15) as response:
+            if response.status != 200:
+                raise RuntimeError("robots.txt returned HTTP " + str(response.status))
+            content = response.read().decode("utf-8", errors="replace")
     except Exception as exc:
         raise RuntimeError("Could not read Workday robots.txt; refusing automated discovery.") from exc
+    parser = urllib.robotparser.RobotFileParser()
+    parser.set_url(robots_url)
+    parser.parse(content.splitlines())
     if not parser.can_fetch(USER_AGENT, "https://" + host + endpoint_path):
         raise RuntimeError("Workday robots.txt does not allow this job-feed endpoint; skipped this board.")
     return True
