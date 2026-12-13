@@ -58,8 +58,8 @@ class BoardConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'boards.csv'
             path.write_text(
-                'company,market,provider,board,enabled\\n'
-                'Micron,Singapore,workday,https://micron.wd1.myworkdayjobs.com/External,true\\n',
+                'company,market,provider,board,enabled\n'
+                'Micron,Singapore,workday,https://micron.wd1.myworkdayjobs.com/External,true\n',
                 encoding='utf-8',
             )
             rows = load_board_config(path)
