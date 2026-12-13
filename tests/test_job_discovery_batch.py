@@ -103,5 +103,12 @@ class BoardConfigTests(unittest.TestCase):
         self.assertEqual(rows[0]['description'], '')
         self.assertIn('detail_error: ', rows[0]['description_status'])
 
+    @patch('job_discovery.urlopen')
+    def test_robots_fetch_failure_fails_closed(self, mock_urlopen):
+        from job_discovery import workday_robots_allows
+        mock_urlopen.side_effect = OSError('network unavailable')
+        with self.assertRaises(RuntimeError):
+            workday_robots_allows('micron.wd1.myworkdayjobs.com', '/wday/cxs/micron/External/jobs')
+
 if __name__ == "__main__":
     unittest.main()
