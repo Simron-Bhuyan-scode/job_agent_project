@@ -50,9 +50,11 @@ def discover(provider, board, company, market, limit=100):
     from job_discovery import collect, matches_market, relevant_title
     if limit < 1 or limit > 500:
         raise ValueError('Limit must be between 1 and 500')
-    jobs = collect(provider, board, limit=limit)
+    jobs = collect(provider, board, limit=limit, search_text=(market if provider == 'workday' else ''))
     inserted = 0
     skipped = 0
+    descriptions_saved = 0
+    description_missing = 0
     with conn() as c:
         for job in jobs:
             if inserted >= limit:
@@ -69,12 +71,22 @@ def discover(provider, board, company, market, limit=100):
             if existing:
                 skipped += 1
                 continue
+            description = job.get('description', '') or ''
+            if description:
+                descriptions_saved += 1
+            else:
+                description_missing += 1
+            detail_status = job.get('description_status', '')
+            note = 'Discovered from public ' + provider + ' board ' + board + '; location: ' + job['location']
+            if detail_status:
+                note += '; description status: ' + detail_status
             c.execute('INSERT INTO jobs(company,market,title,url,requisition,description,eligibility,notes) VALUES (?,?,?,?,?,?,?,?)',
-                (company,market,job['title'],url,job['requisition'],job['description'],
+                (company,market,job['title'],url,job['requisition'],description,
                  'Not verified: check work authorisation, graduation date, experience and language',
-                 'Discovered from public ' + provider + ' board ' + board + '; location: ' + job['location']))
+                 note))
             inserted += 1
     print(f'Imported {inserted} jobs for {company} ({market}); skipped {skipped} unmatched or duplicate postings.')
+    print(f'Job descriptions saved: {descriptions_saved}; missing: {description_missing}.')
     print('These are leads, not confirmed eligible jobs. Review each vacancy before applying.')
 
 def discover_batch(config_path=None, limit_per_board=100):
