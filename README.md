@@ -404,3 +404,31 @@ python agent.py match --limit 100
 The matcher reads only the local `data/candidate_profile.json` and refuses to run unless the profile passed its quality gate. It scores evidence-backed skills against each stored job's title and description, prints matched and missing skill terms, and keeps eligibility screening separate. Scores are transparent technical-overlap heuristics, not hiring probabilities or ATS scores. `BLOCKED` roles remain visible but should not be prioritised. Unknown work authorisation, graduation timing, sponsorship, and vacancy status remain manual checks.
 
 No job is auto-approved, no legal eligibility is inferred, no employer account is accessed, and no application is submitted by discovery or matching. Use `show JOB_ID` to inspect a vacancy, and continue through the existing human-review workflow before any application.
+
+## Singapore employer directory and Workday discovery
+
+The Singapore priority research directory is `data/target_employer_research.csv`. It records the first-party career URL, observed career portal, ATS confidence, available connector and verification notes for ten employers. Entries marked "not confirmed" are research leads only; do not infer a vendor or board ID from a company name.
+
+The batch ATS registry template now includes two Workday boards whose tenant, shard and site path were confirmed from the employers' first-party job URLs:
+
+- Micron: `https://micron.wd1.myworkdayjobs.com/External`
+- NVIDIA: `https://nvidia.wd5.myworkdayjobs.com/en-US/NVIDIAExternalCareerSite`
+
+Copy the updated template locally (it includes these two enabled Workday boards):
+
+```bash
+cp data/ats_boards.example.csv data/ats_boards.csv
+python agent.py discover-batch --limit-per-board 100
+```
+
+The Workday adapter reads the board URL as supplied, extracts tenant/shard/site, checks the host's `robots.txt`, uses the public career site's read-only CXS jobs route with 20-item pagination, and requests each posting's public detail route sequentially. It does not authenticate, bypass a 403/429/bot challenge, or automate applications. Workday's CXS endpoint is not a published general-purpose public API contract; it is the endpoint used by the career site itself and may change or reject scripted access. The adapter fails closed when robots.txt cannot be read or disallows the endpoint. Use only where the employer's site permits automated access.
+
+At present Greenhouse, Lever and Workday are supported. Grab, Shopee, Sea, NCS, ST Engineering, Airwallex, Dell and AI Singapore are in the employer research CSV, but their discovered career portals are not yet wired to a supported feed. In particular, do not assume the Airwallex secondary Ashby references establish its custom career site's API, and do not assume the Dell Oracle Candidate Experience URL exposes a permitted public API. Those need separate verification/adapters.
+
+After importing:
+
+```bash
+python agent.py match --market Singapore --min-score 20 --limit 100
+```
+
+The matcher still requires the local candidate profile to pass its quality gate. Workday listings are leads, not confirmed eligibility; assess the full role, student work authorisation, graduation timing, sponsorship and opening status manually.
