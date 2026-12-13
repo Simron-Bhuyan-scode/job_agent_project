@@ -50,7 +50,7 @@ def discover(provider, board, company, market, limit=100):
     from job_discovery import collect, matches_market, relevant_title
     if limit < 1 or limit > 500:
         raise ValueError('Limit must be between 1 and 500')
-    jobs = collect(provider, board)
+    jobs = collect(provider, board, limit=limit)
     inserted = 0
     skipped = 0
     with conn() as c:
@@ -332,7 +332,7 @@ def main():
     p.add_argument('--limit-per-board',type=int,default=100)
     p=sub.add_parser('add');p.add_argument('--company',required=True);p.add_argument('--market',required=True);p.add_argument('--title',required=True);p.add_argument('--url',required=True);p.add_argument('--description',default='');p.add_argument('--eligibility',default='Unverified')
     p=sub.add_parser('discover')
-    p.add_argument('--provider',required=True,choices=('greenhouse','lever'))
+    p.add_argument('--provider',required=True,choices=('greenhouse','lever','workday'))
     p.add_argument('--board',required=True,help='Official public ATS board identifier')
     p.add_argument('--company',required=True)
     p.add_argument('--market',required=True)
