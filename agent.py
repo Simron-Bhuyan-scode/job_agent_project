@@ -55,6 +55,7 @@ def discover(provider, board, company, market, limit=100):
     skipped = 0
     descriptions_saved = 0
     description_missing = 0
+    enriched = 0
     with conn() as c:
         for job in jobs:
             if inserted >= limit:
@@ -67,11 +68,21 @@ def discover(provider, board, company, market, limit=100):
             if parsed.scheme != 'https' or not parsed.hostname:
                 skipped += 1
                 continue
-            existing = c.execute('SELECT id FROM jobs WHERE url=?', (url,)).fetchone()
-            if existing:
-                skipped += 1
-                continue
+            existing = c.execute('SELECT id, description FROM jobs WHERE url=?', (url,)).fetchone()
             description = job.get('description', '') or ''
+            if existing:
+                # Re-discovery can enrich an earlier title-only listing when a
+                # subsequent detail fetch succeeds; never overwrite good text
+                # with an empty/failed detail response.
+                if description and not (existing['description'] or '').strip():
+                    c.execute('UPDATE jobs SET description=?, notes=? WHERE id=?',
+                        (description, 'Refreshed from public ' + provider + ' board ' + board + '; location: ' + job['location']
+                         + '; description status: ' + job.get('description_status', ''), existing['id']))
+                    descriptions_saved += 1
+                    enriched += 1
+                else:
+                    skipped += 1
+                continue
             if description:
                 descriptions_saved += 1
             else:
@@ -86,7 +97,7 @@ def discover(provider, board, company, market, limit=100):
                  note))
             inserted += 1
     print(f'Imported {inserted} jobs for {company} ({market}); skipped {skipped} unmatched or duplicate postings.')
-    print(f'Job descriptions saved: {descriptions_saved}; missing: {description_missing}.')
+    print(f'Job descriptions saved: {descriptions_saved}; missing: {description_missing}; existing listings enriched: {enriched}.')
     print('These are leads, not confirmed eligible jobs. Review each vacancy before applying.')
 
 def discover_batch(config_path=None, limit_per_board=100):
