@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from functools import lru_cache
 import urllib.robotparser
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlsplit, urljoin
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
@@ -248,6 +248,64 @@ def extract_workday_job_page(page_html, page_url):
             }
     return None
 
+class _AnchorHTML(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.hrefs = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == 'a':
+            href = dict(attrs).get('href', '')
+            if href:
+                self.hrefs.append(href)
+
+def parse_dell_oracle_board(board_url):
+    '''Accept only Dell's official public Oracle Candidate Experience search page.'''
+    parsed = urlsplit(board_url)
+    if parsed.scheme != 'https' or parsed.hostname != 'enterpriseplatform.dell.com' or parsed.username or parsed.password:
+        raise ValueError('Dell Oracle board must use Dell official HTTPS enterpriseplatform.dell.com host.')
+    expected = '/hcmUI/CandidateExperience/en/sites/careers/jobs'
+    if parsed.path.rstrip('/') != expected:
+        raise ValueError('Dell Oracle board must be the public /en/sites/careers/jobs search page.')
+    return {'host': parsed.hostname, 'path': parsed.path, 'url': board_url,
+            'job_prefix': '/hcmUI/CandidateExperience/en/sites/careers/job/'}
+
+def collect_dell_oracle_public_pages(board_url, limit=100, search_text=''):
+    '''Read links exposed by Dell public search HTML; never call undocumented Oracle APIs.'''
+    config = parse_dell_oracle_board(board_url)
+    cap = max(1, min(int(limit), 200))
+    workday_robots_allows(config['host'], config['path'])
+    listing_html = fetch_text(config['url'])
+    anchors = _AnchorHTML()
+    anchors.feed(listing_html)
+    job_urls = []
+    for href in anchors.hrefs:
+        candidate = urljoin(config['url'], href)
+        parsed = urlsplit(candidate)
+        suffix = parsed.path[len(config['job_prefix']):].strip('/') if parsed.path.startswith(config['job_prefix']) else ''
+        if parsed.scheme == 'https' and parsed.hostname == config['host'] and re.fullmatch(r'[A-Za-z0-9_-]+', suffix) and candidate not in job_urls:
+            job_urls.append(candidate)
+            if len(job_urls) >= cap:
+                break
+    if not job_urls:
+        raise RuntimeError('Dell public search HTML did not expose job-detail links. No undocumented Oracle API was attempted; use the official career search manually.')
+    results = []
+    for page_url in job_urls:
+        parsed = urlsplit(page_url)
+        try:
+            workday_robots_allows(config['host'], parsed.path)
+            job = extract_workday_job_page(fetch_text(page_url), page_url)
+        except RuntimeError:
+            continue
+        if not job or not job.get('title'):
+            continue
+        if search_text and search_text.casefold() not in (job.get('location', '') + ' ' + job.get('title', '') + ' ' + job.get('description', '')).casefold():
+            continue
+        results.append(job)
+        if len(results) >= cap:
+            break
+        time.sleep(0.35)
+    return results
 def collect(provider, board, limit=100, search_text=''):
     if provider == "greenhouse":
         if not re.fullmatch(r"[A-Za-z0-9_-]{2,100}", board):
@@ -274,6 +332,8 @@ def collect(provider, board, limit=100, search_text=''):
             "requisition": str(j.get("id", "")),
             "location": (j.get("categories") or {}).get("location", ""),
         } for j in raw]
+    if provider == "oracle_ce":
+        return collect_dell_oracle_public_pages(board, limit=limit, search_text=search_text)
     if provider == "workday":
         config = parse_workday_board(board)
         cap = max(1, min(int(limit), 500))
@@ -303,7 +363,7 @@ def collect(provider, board, limit=100, search_text=''):
                 break
             time.sleep(0.35)
         return results
-    raise ValueError("Supported providers: greenhouse, lever, workday")
+    raise ValueError("Supported providers: greenhouse, lever, workday, oracle_ce")
 
 def matches_market(location, market):
     """Conservative location filter. Unknown location is not silently accepted."""
@@ -350,10 +410,12 @@ def load_board_config(path):
             board = str(row.get("board", "")).strip()
             if not company or not market or not board:
                 continue
-            if provider not in {"greenhouse", "lever", "workday"}:
+            if provider not in {"greenhouse", "lever", "workday", "oracle_ce"}:
                 raise ValueError(f"Unsupported provider on ATS board CSV line {line_number}: {provider}")
             if provider == "workday":
                 parse_workday_board(board)
+            elif provider == "oracle_ce":
+                parse_dell_oracle_board(board)
             elif not re.fullmatch(r"[A-Za-z0-9_-]{2,100}", board):
                 raise ValueError(f"Invalid board identifier on ATS board CSV line {line_number}")
             rows.append({"company": company, "market": market, "provider": provider, "board": board})
