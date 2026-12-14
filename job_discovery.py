@@ -86,8 +86,21 @@ def workday_robots_parser(host):
             if response.status != 200:
                 raise RuntimeError("robots.txt returned HTTP " + str(response.status))
             content = response.read().decode("utf-8", errors="replace")
+    except HTTPError as exc:
+        raise RuntimeError(
+            f"Could not read robots.txt for {host}: HTTP {exc.code}; refusing automated discovery."
+        ) from exc
+    except URLError as exc:
+        reason = getattr(exc, "reason", exc)
+        reason_text = f"{type(reason).__name__}: {reason}"
+        raise RuntimeError(
+            f"Could not read robots.txt for {host}: {reason_text}; refusing automated discovery."
+        ) from exc
     except Exception as exc:
-        raise RuntimeError("Could not read Workday robots.txt; refusing automated discovery.") from exc
+        reason_text = f"{type(exc).__name__}: {exc}"
+        raise RuntimeError(
+            f"Could not read robots.txt for {host}: {reason_text}; refusing automated discovery."
+        ) from exc
     parser = urllib.robotparser.RobotFileParser()
     parser.set_url(robots_url)
     parser.parse(content.splitlines())
