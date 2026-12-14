@@ -432,3 +432,24 @@ python agent.py match --market Singapore --min-score 20 --limit 100
 ```
 
 The matcher still requires the local candidate profile to pass its quality gate. Workday listings are leads, not confirmed eligibility; assess the full role, student work authorisation, graduation timing, sponsorship and opening status manually.
+
+## Dell Oracle Candidate Experience discovery
+
+Dell's first-party career portal uses a public Oracle Candidate Experience-style path:
+`https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs`.
+The project now has a conservative `oracle_ce` provider for Dell's public search page. It:
+- accepts only Dell's exact first-party HTTPS host and careers search path;
+- checks the host's robots.txt before reading the search page and each job detail;
+- follows only same-host links under `/hcmUI/CandidateExperience/en/sites/careers/job/`;
+- extracts only job pages containing Schema.org `JobPosting` JSON-LD;
+- does not call undocumented Oracle REST endpoints or authenticate; if static HTML exposes no job links, it stops with a diagnostic instead of guessing an API.
+
+The example ATS registry includes one Dell Singapore search page alongside Micron and NVIDIA. Dell's current public search index has shown Singapore engineering roles including Software Engineer 2 and Software Principal Engineer (AI), but posting status and suitability must be rechecked on the live employer page.
+
+To add the Dell row to an existing local config without replacing Micron/NVIDIA, append it once:
+
+```bash
+printf '%s\n' 'Dell Technologies,Singapore,oracle_ce,https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000471332&mode=location,true' >> data/ats_boards.csv
+```
+
+Then run `python agent.py discover-batch --limit-per-board 100`. If robots.txt blocks the search or detail page, or the public page does not expose structured job links, discovery stops; use Dell's official search manually. This adapter has offline tests only until a local run confirms that Dell's public HTML is accessible under its robots policy.
