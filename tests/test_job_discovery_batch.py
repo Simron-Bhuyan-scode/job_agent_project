@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from job_discovery import (load_board_config, parse_workday_board, collect,
-                           extract_workday_job_page, workday_sitemap_urls)
+                           extract_workday_job_page, workday_sitemap_urls, parse_dell_oracle_board, collect_dell_oracle_public_pages)
 from unittest.mock import patch
 
 class BoardConfigTests(unittest.TestCase):
@@ -124,6 +124,46 @@ class BoardConfigTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             workday_robots_allows('micron.wd1.myworkdayjobs.com', '/External/siteMap.xml')
         workday_robots_parser.cache_clear()
+
+    def test_parses_only_official_dell_oracle_search_url(self):
+        board = parse_dell_oracle_board('https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs?mode=location')
+        self.assertEqual(board['host'], 'enterpriseplatform.dell.com')
+        self.assertEqual(board['job_prefix'], '/hcmUI/CandidateExperience/en/sites/careers/job/')
+        with self.assertRaises(ValueError):
+            parse_dell_oracle_board('https://example.com/hcmUI/CandidateExperience/en/sites/careers/jobs')
+        with self.assertRaises(ValueError):
+            parse_dell_oracle_board('https://enterpriseplatform.dell.com/other/jobs')
+
+    @patch('job_discovery.workday_robots_allows')
+    @patch('job_discovery.fetch_text')
+    def test_dell_oracle_collects_only_public_jobposting_pages(self, mock_fetch, mock_robots):
+        board = 'https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs'
+        detail = 'https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/job/292343'
+        mock_fetch.side_effect = [
+            '<a href="/hcmUI/CandidateExperience/en/sites/careers/job/292343">Software Engineer 2</a>'
+            '<a href="https://evil.example/hcmUI/CandidateExperience/en/sites/careers/job/999">bad</a>',
+            '''<script type="application/ld+json">
+            {"@context":"https://schema.org","@type":"JobPosting",
+             "title":"Software Engineer 2","identifier":{"value":"292343"},
+             "description":"Python, Java and REST APIs",
+             "jobLocation":{"address":{"addressLocality":"Singapore","addressCountry":"Singapore"}}}
+            </script>'''
+        ]
+        rows = collect_dell_oracle_public_pages(board, limit=10, search_text='Singapore')
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['title'], 'Software Engineer 2')
+        self.assertEqual(rows[0]['requisition'], '292343')
+        self.assertEqual(rows[0]['description'], 'Python, Java and REST APIs')
+        self.assertEqual(mock_fetch.call_count, 2)
+        self.assertEqual(mock_robots.call_count, 2)
+
+    @patch('job_discovery.workday_robots_allows')
+    @patch('job_discovery.fetch_text')
+    def test_dell_oracle_does_not_call_private_api_when_search_html_has_no_links(self, mock_fetch, mock_robots):
+        mock_fetch.return_value = '<html><body>Search page shell</body></html>'
+        with self.assertRaisesRegex(RuntimeError, 'No undocumented Oracle API'):
+            collect_dell_oracle_public_pages('https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs')
+        mock_robots.assert_called_once()
 
 if __name__ == "__main__":
     unittest.main()
