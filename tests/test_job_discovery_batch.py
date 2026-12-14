@@ -2,7 +2,8 @@ import csv
 import tempfile
 import unittest
 from pathlib import Path
-from job_discovery import load_board_config, parse_workday_board, collect
+from job_discovery import (load_board_config, parse_workday_board, collect,
+                           extract_workday_job_page, workday_sitemap_urls)
 from unittest.mock import patch
 
 class BoardConfigTests(unittest.TestCase):
@@ -67,48 +68,62 @@ class BoardConfigTests(unittest.TestCase):
         self.assertEqual(rows[0]['provider'], 'workday')
         self.assertEqual(rows[0]['company'], 'Micron')
 
-    @patch('job_discovery.workday_robots_allows')
-    @patch('job_discovery.fetch_json')
-    @patch('job_discovery.fetch_json_post')
-    def test_workday_queries_market_and_extracts_job_description(self, mock_post, mock_get, mock_robots):
-        mock_post.return_value = {'jobPostings': [{
-            'title': 'Intern - Agentic AI Engineer',
-            'externalPath': '/job/Intern-Agentic-AI/12345',
-            'locationsText': 'Singapore',
-        }]}
-        mock_get.return_value = {'jobPostingInfo': {
-            'jobDescription': '<p>Python, PyTorch and machine learning.</p>',
-            'jobReqId': 'REQ-12345',
-        }}
-        url = 'https://micron.wd1.myworkdayjobs.com/External'
-        rows = collect('workday', url, limit=50, search_text='Singapore')
-        self.assertEqual(rows[0]['description'], 'Python, PyTorch and machine learning.')
-        self.assertEqual(rows[0]['description_status'], 'detail_ok')
-        self.assertEqual(rows[0]['requisition'], 'REQ-12345')
-        self.assertEqual(mock_post.call_args.args[1]['searchText'], 'Singapore')
-        mock_robots.assert_called_once()
 
     @patch('job_discovery.workday_robots_allows')
-    @patch('job_discovery.fetch_json')
-    @patch('job_discovery.fetch_json_post')
-    def test_workday_reports_missing_description_reason(self, mock_post, mock_get, mock_robots):
-        mock_post.return_value = {'jobPostings': [{
-            'title': 'Software Engineer',
-            'externalPath': '/job/Software-Engineer/123',
-            'locationsText': 'Singapore',
-        }]}
-        from job_discovery import fetch_json as unused
-        mock_get.side_effect = RuntimeError('Workday career site returned HTTP 403')
-        rows = collect('workday', 'https://micron.wd1.myworkdayjobs.com/External', search_text='Singapore')
-        self.assertEqual(rows[0]['description'], '')
-        self.assertIn('detail_error: ', rows[0]['description_status'])
+    @patch('job_discovery.fetch_text')
+    @patch('job_discovery.workday_sitemap_urls')
+    def test_workday_discovers_jobposting_from_permitted_sitemap(self, mock_sitemap, mock_text, mock_robots):
+        page_url = 'https://micron.wd1.myworkdayjobs.com/External/job/AI-Intern/123'
+        mock_sitemap.return_value = [page_url]
+        mock_text.return_value = '''<html><head><script type="application/ld+json">
+        {"@context":"https://schema.org","@type":"JobPosting",
+         "title":"Intern - Agentic AI Engineer",
+         "identifier":{"value":"REQ-12345"},
+         "description":"<p>Python, PyTorch and machine learning.</p>",
+         "jobLocation":{"address":{"addressLocality":"Singapore","addressCountry":"Singapore"}}}
+        </script></head></html>'''
+        rows = collect('workday', 'https://micron.wd1.myworkdayjobs.com/External',
+                       limit=50, search_text='Singapore')
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['title'], 'Intern - Agentic AI Engineer')
+        self.assertEqual(rows[0]['description'], 'Python, PyTorch and machine learning.')
+        self.assertEqual(rows[0]['requisition'], 'REQ-12345')
+        self.assertIn('Singapore', rows[0]['location'])
+        self.assertEqual(rows[0]['description_status'], 'sitemap_jobposting')
+        self.assertEqual(mock_sitemap.call_args.args[0],
+                         'https://micron.wd1.myworkdayjobs.com/External/siteMap.xml')
+        mock_robots.assert_called_once()
+
+    def test_workday_ignores_pages_without_jobposting_schema(self):
+        html_text = '<html><head><title>Micron Careers</title></head><body>Careers</body></html>'
+        self.assertIsNone(extract_workday_job_page(
+            html_text, 'https://micron.wd1.myworkdayjobs.com/External/'
+        ))
+
+    @patch('job_discovery.workday_robots_allows')
+    @patch('job_discovery.fetch_text')
+    def test_sitemap_stays_on_allowed_host_and_site_prefix(self, mock_fetch, mock_robots):
+        mock_fetch.return_value = '''<?xml version="1.0"?>
+        <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+          <url><loc>https://micron.wd1.myworkdayjobs.com/External/job/one</loc></url>
+          <url><loc>https://evil.example/External/job/two</loc></url>
+          <url><loc>https://micron.wd1.myworkdayjobs.com/Other/job/three</loc></url>
+        </urlset>'''
+        urls = workday_sitemap_urls(
+            'https://micron.wd1.myworkdayjobs.com/External/siteMap.xml',
+            'micron.wd1.myworkdayjobs.com', 'External', limit=10
+        )
+        self.assertEqual(urls, ['https://micron.wd1.myworkdayjobs.com/External/job/one'])
+        mock_robots.assert_called_once()
 
     @patch('job_discovery.urlopen')
     def test_robots_fetch_failure_fails_closed(self, mock_urlopen):
-        from job_discovery import workday_robots_allows
+        from job_discovery import workday_robots_allows, workday_robots_parser
+        workday_robots_parser.cache_clear()
         mock_urlopen.side_effect = OSError('network unavailable')
         with self.assertRaises(RuntimeError):
-            workday_robots_allows('micron.wd1.myworkdayjobs.com', '/wday/cxs/micron/External/jobs')
+            workday_robots_allows('micron.wd1.myworkdayjobs.com', '/External/siteMap.xml')
+        workday_robots_parser.cache_clear()
 
 if __name__ == "__main__":
     unittest.main()
