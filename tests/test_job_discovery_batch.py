@@ -1,6 +1,7 @@
 import csv
 import tempfile
 import unittest
+from urllib.error import HTTPError
 from pathlib import Path
 from job_discovery import (load_board_config, parse_workday_board, collect,
                            extract_workday_job_page, workday_sitemap_urls, parse_dell_oracle_board, collect_dell_oracle_public_pages)
@@ -121,8 +122,17 @@ class BoardConfigTests(unittest.TestCase):
         from job_discovery import workday_robots_allows, workday_robots_parser
         workday_robots_parser.cache_clear()
         mock_urlopen.side_effect = OSError('network unavailable')
-        with self.assertRaises(RuntimeError):
+        with self.assertRaisesRegex(RuntimeError, 'micron.wd1.myworkdayjobs.com.*OSError'):
             workday_robots_allows('micron.wd1.myworkdayjobs.com', '/External/siteMap.xml')
+        workday_robots_parser.cache_clear()
+
+    @patch('job_discovery.urlopen')
+    def test_robots_http_error_reports_status_and_host(self, mock_urlopen):
+        from job_discovery import workday_robots_allows, workday_robots_parser
+        workday_robots_parser.cache_clear()
+        mock_urlopen.side_effect = HTTPError('https://enterpriseplatform.dell.com/robots.txt', 429, 'Too Many Requests', {}, None)
+        with self.assertRaisesRegex(RuntimeError, 'enterpriseplatform.dell.com: HTTP 429'):
+            workday_robots_allows('enterpriseplatform.dell.com', '/hcmUI/CandidateExperience/en/sites/careers/jobs')
         workday_robots_parser.cache_clear()
 
     def test_parses_only_official_dell_oracle_search_url(self):
