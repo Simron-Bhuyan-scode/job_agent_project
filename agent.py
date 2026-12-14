@@ -50,7 +50,7 @@ def discover(provider, board, company, market, limit=100):
     from job_discovery import collect, matches_market, relevant_title
     if limit < 1 or limit > 500:
         raise ValueError('Limit must be between 1 and 500')
-    jobs = collect(provider, board, limit=limit, search_text=(market if provider == 'workday' else ''))
+    jobs = collect(provider, board, limit=limit, search_text=(market if provider in {'workday', 'oracle_ce'} else ''))
     inserted = 0
     skipped = 0
     descriptions_saved = 0
