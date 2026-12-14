@@ -8,6 +8,9 @@ import html
 import json
 import re
 import time
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+from functools import lru_cache
 import urllib.robotparser
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
@@ -73,8 +76,9 @@ def parse_workday_board(board_url):
         "jobs_url": base + "/jobs",
     }
 
-def workday_robots_allows(host, endpoint_path):
-    """Fail closed when robots.txt cannot be fetched or disallows the CXS path."""
+@lru_cache(maxsize=16)
+def workday_robots_parser(host):
+    """Fetch and cache robots.txt; fail closed on any network or HTTP error."""
     robots_url = "https://" + host + "/robots.txt"
     request = Request(robots_url, headers={"User-Agent": USER_AGENT})
     try:
@@ -87,9 +91,162 @@ def workday_robots_allows(host, endpoint_path):
     parser = urllib.robotparser.RobotFileParser()
     parser.set_url(robots_url)
     parser.parse(content.splitlines())
-    if not parser.can_fetch(USER_AGENT, "https://" + host + endpoint_path):
-        raise RuntimeError("Workday robots.txt does not allow this job-feed endpoint; skipped this board.")
+    return parser
+
+def workday_robots_allows(host, endpoint_path):
+    """Check an individual sitemap or job page against the employer's robots policy."""
+    parser = workday_robots_parser(host)
+    target = "https://" + host + endpoint_path
+    if not parser.can_fetch(USER_AGENT, target):
+        raise RuntimeError("Workday robots.txt does not allow this public page; skipped it.")
     return True
+
+def fetch_text(url, accept="text/html,application/xhtml+xml,application/xml"):
+    request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
+    try:
+        with urlopen(request, timeout=20) as response:
+            if response.status != 200:
+                raise RuntimeError("Public career page returned HTTP " + str(response.status))
+            return response.read().decode(response.headers.get_content_charset() or "utf-8", errors="replace")
+    except HTTPError as exc:
+        if exc.code in (403, 418, 429):
+            raise RuntimeError(f"Public career page returned HTTP {exc.code}; stopped without bypassing the restriction.") from exc
+        raise RuntimeError(f"Public career page returned HTTP {exc.code}.") from exc
+    except URLError as exc:
+        raise RuntimeError(f"Cannot reach public career page: {exc.reason}") from exc
+
+def workday_sitemap_urls(sitemap_url, host, site_path, limit=500, max_sitemaps=8):
+    """Read same-host sitemap URL sets/indexes, staying inside an allowed career site."""
+    from collections import deque
+    queued = deque([sitemap_url])
+    seen_sitemaps = set()
+    job_urls = []
+    allowed_prefix = "/" + site_path.strip("/") + "/"
+    while queued and len(job_urls) < limit and len(seen_sitemaps) < max_sitemaps:
+        current = queued.popleft()
+        if current in seen_sitemaps:
+            continue
+        seen_sitemaps.add(current)
+        parsed = urlsplit(current)
+        if parsed.scheme != "https" or parsed.hostname != host or parsed.username or parsed.password:
+            continue
+        if not parsed.path.startswith(allowed_prefix):
+            continue
+        workday_robots_allows(host, parsed.path)
+        xml_text = fetch_text(current, accept="application/xml,text/xml")
+        try:
+            root = ET.fromstring(xml_text)
+        except ET.ParseError as exc:
+            raise RuntimeError("Employer sitemap was not valid XML.") from exc
+        root_type = root.tag.rsplit("}", 1)[-1].lower()
+        if root_type == "sitemapindex":
+            for node in root.findall(".//{*}loc"):
+                child = (node.text or "").strip()
+                if child and child not in seen_sitemaps and len(seen_sitemaps) + len(queued) < max_sitemaps:
+                    queued.append(child)
+        elif root_type == "urlset":
+            for node in root.findall("./{*}url/{*}loc"):
+                candidate = (node.text or "").strip()
+                parsed_candidate = urlsplit(candidate)
+                if (
+                    parsed_candidate.scheme == "https"
+                    and parsed_candidate.hostname == host
+                    and parsed_candidate.path.startswith(allowed_prefix)
+                    and candidate not in job_urls
+                ):
+                    job_urls.append(candidate)
+                    if len(job_urls) >= limit:
+                        break
+    return job_urls
+
+class _JobPostingHTML(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self._jsonld = False
+        self._script_chunks = []
+        self._current = []
+        self.title_parts = []
+        self._in_title = False
+        self.meta = {}
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag.lower() == "script" and "ld+json" in attrs.get("type", "").lower():
+            self._jsonld = True
+            self._current = []
+        elif tag.lower() == "title":
+            self._in_title = True
+        elif tag.lower() == "meta":
+            key = (attrs.get("property") or attrs.get("name") or "").casefold()
+            if key in {"description", "og:title", "og:description"}:
+                self.meta[key] = attrs.get("content", "")
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "script" and self._jsonld:
+            self._script_chunks.append("".join(self._current))
+            self._current = []
+            self._jsonld = False
+        elif tag.lower() == "title":
+            self._in_title = False
+
+    def handle_data(self, data):
+        if self._jsonld:
+            self._current.append(data)
+        if self._in_title:
+            self.title_parts.append(data)
+
+def _walk_jsonld(value):
+    if isinstance(value, list):
+        for item in value:
+            yield from _walk_jsonld(item)
+    elif isinstance(value, dict):
+        kind = value.get("@type", [])
+        kinds = [kind] if isinstance(kind, str) else kind
+        if any(str(item).casefold() == "jobposting" for item in kinds):
+            yield value
+        if "@graph" in value:
+            yield from _walk_jsonld(value["@graph"])
+
+def _schema_location(value):
+    if isinstance(value, list):
+        return "; ".join(filter(None, (_schema_location(item) for item in value)))
+    if not isinstance(value, dict):
+        return str(value or "")
+    address = value.get("address", value)
+    if isinstance(address, list):
+        return "; ".join(filter(None, (_schema_location(item) for item in address)))
+    if isinstance(address, dict):
+        fields = (
+            address.get("addressLocality"),
+            address.get("addressRegion"),
+            address.get("addressCountry"),
+        )
+        return ", ".join(str(item) for item in fields if item)
+    return str(address or "")
+
+def extract_workday_job_page(page_html, page_url):
+    """Extract a JobPosting schema only; generic career pages are ignored."""
+    parser = _JobPostingHTML()
+    parser.feed(page_html)
+    for chunk in parser._script_chunks:
+        try:
+            data = json.loads(chunk.strip())
+        except (json.JSONDecodeError, TypeError):
+            continue
+        for item in _walk_jsonld(data):
+            identifier = item.get("identifier", "")
+            if isinstance(identifier, dict):
+                identifier = identifier.get("value") or identifier.get("name") or ""
+            locations = _schema_location(item.get("jobLocation") or item.get("jobLocationType") or "")
+            return {
+                "title": plain(item.get("title") or item.get("name") or " ").strip(),
+                "url": item.get("url") or page_url,
+                "description": plain(item.get("description") or ""),
+                "requisition": str(identifier or ""),
+                "location": locations,
+                "description_status": "sitemap_jobposting",
+            }
+    return None
 
 def collect(provider, board, limit=100, search_text=''):
     if provider == "greenhouse":
@@ -119,68 +276,32 @@ def collect(provider, board, limit=100, search_text=''):
         } for j in raw]
     if provider == "workday":
         config = parse_workday_board(board)
-        workday_robots_allows(config["host"], urlsplit(config["jobs_url"]).path)
         cap = max(1, min(int(limit), 500))
+        sitemap_url = "https://" + config["host"] + "/" + quote(config["site"], safe="") + "/siteMap.xml"
+        sitemap_path = urlsplit(sitemap_url).path
+        urls = workday_sitemap_urls(
+            sitemap_url, config["host"], config["site"], limit=min(cap * 4, 500)
+        )
         results = []
-        offset = 0
-        while len(results) < cap:
-            page_limit = min(20, cap - len(results))
-            payload = {
-                "appliedFacets": {},
-                "limit": page_limit,
-                "offset": offset,
-                "searchText": str(search_text or ""),
-            }
-            raw = fetch_json_post(config["jobs_url"], payload)
-            postings = raw.get("jobPostings") or []
-            if not postings:
+        for page_url in urls:
+            parsed_page = urlsplit(page_url)
+            try:
+                workday_robots_allows(config["host"], parsed_page.path)
+                page_html = fetch_text(page_url)
+                job = extract_workday_job_page(page_html, page_url)
+            except RuntimeError:
+                # Leave a denied/inaccessible page out; do not try another endpoint.
+                continue
+            if not job or not job["title"]:
+                continue
+            if search_text and str(search_text).casefold() not in (
+                job["location"] + " " + job["title"] + " " + job["description"]
+            ).casefold():
+                continue
+            results.append(job)
+            if len(results) >= cap:
                 break
-            for posting in postings:
-                external_path = str(posting.get("externalPath") or "")
-                if not external_path.startswith("/") or external_path.startswith("//"):
-                    continue
-                detail_url = config["base"] + external_path
-                description = plain(
-                    posting.get("jobDescription")
-                    or posting.get("jobDescriptionPlain")
-                    or posting.get("description")
-                    or ""
-                )
-                detail_status = "listing_description" if description else "detail_not_loaded"
-                requisition = str(posting.get("jobReqId") or (posting.get("bulletFields") or [""])[0])
-                try:
-                    detail = fetch_json(detail_url)
-                    info = detail.get("jobPostingInfo") or {}
-                    description = plain(
-                        info.get("jobDescription")
-                        or info.get("jobDescriptionPlain")
-                        or info.get("description")
-                        or info.get("descriptionPlain")
-                        or description
-                    )
-                    requisition = str(info.get("jobReqId") or requisition)
-                    detail_status = "detail_ok" if description else "detail_empty"
-                except RuntimeError as exc:
-                    # Keep a listing lead, but expose why the description is missing.
-                    detail_status = "detail_error: " + str(exc)[:180]
-                public_url = (
-                    "https://" + config["host"] + "/" + config["locale"] + "/"
-                    + quote(config["site"], safe="") + external_path
-                )
-                results.append({
-                    "title": posting.get("title", ""),
-                    "url": public_url,
-                    "description": description,
-                    "description_status": detail_status,
-                    "requisition": requisition,
-                    "location": posting.get("locationsText", "") or posting.get("location", ""),
-                })
-                if len(results) >= cap:
-                    break
-                time.sleep(0.12)
-            offset += len(postings)
-            if len(postings) < page_limit:
-                break
+            time.sleep(0.35)
         return results
     raise ValueError("Supported providers: greenhouse, lever, workday")
 
