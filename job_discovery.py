@@ -1,8 +1,8 @@
-"""Import public job listings from official Greenhouse/Lever feeds and public Workday career pages.
+"""Import jobs from public Greenhouse/Lever feeds and robots-checked public career pages.
 
-Workday CXS is an undocumented endpoint used by the employer's own public careers page;
-it is read-only, subject to robots.txt, and may change or block automated requests.
-This module never logs in, bypasses protection, or submits applications.
+Workday discovery uses employer-published sitemaps; Dell discovery reads only its
+public Oracle Candidate Experience search/detail HTML. No private APIs, logins,
+challenge bypasses, or application submissions are performed.
 """
 import html
 import json
