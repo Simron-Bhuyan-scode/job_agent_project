@@ -1,0 +1,4 @@
+company,market,provider,board,enabled
+Micron,Singapore,workday,https://micron.wd1.myworkdayjobs.com/External,true
+NVIDIA,Singapore,workday,https://nvidia.wd5.myworkdayjobs.com/en-US/NVIDIAExternalCareerSite,true
+Dell Technologies,Singapore,oracle_ce,https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000471332&mode=location,true
