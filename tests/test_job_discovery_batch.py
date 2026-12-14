@@ -165,5 +165,17 @@ class BoardConfigTests(unittest.TestCase):
             collect_dell_oracle_public_pages('https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs')
         mock_robots.assert_called_once()
 
+    def test_dell_oracle_board_can_be_loaded_from_registry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'boards.csv'
+            path.write_text(
+                'company,market,provider,board,enabled\n'
+                'Dell Technologies,Singapore,oracle_ce,https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs,true\n',
+                encoding='utf-8',
+            )
+            rows = load_board_config(path)
+        self.assertEqual(rows[0]['provider'], 'oracle_ce')
+        self.assertEqual(rows[0]['company'], 'Dell Technologies')
+
 if __name__ == "__main__":
     unittest.main()
